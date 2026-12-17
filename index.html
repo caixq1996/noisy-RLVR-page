@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RL with Verifiable yet Noisy Rewards under Imperfect Verifiers</title>
+  <meta name="description" content="Verifiers make false-positive and false-negative mistakes. We model them as a noisy reward channel and correct the policy gradient: a backward correction (PGBC) and a forward correction (PGFC) for GRPO-style RLVR. ICLR 2027.">
+  <meta property="og:title" content="RL with Verifiable yet Noisy Rewards under Imperfect Verifiers (ICLR 2027)">
+  <meta property="og:description" content="Treat verifier errors as a noisy channel; correct the policy gradient with PGBC or PGFC. Interactive page with every number from the paper.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://caixq1996.github.io/noisy-RLVR-page/">
+  <meta property="og:image" content="https://caixq1996.github.io/noisy-RLVR-page/assets/img/social.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://caixq1996.github.io/noisy-RLVR-page/assets/img/social.png">
+  <link rel="canonical" href="https://caixq1996.github.io/noisy-RLVR-page/">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <script>
+    try { const t = localStorage.getItem("nrlvr-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..700,0..100,0..1;1,9..144,400..700,0..100,0..1&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script type="module" src="assets/js/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- ============ fixed rail (wide screens) ============ -->
+<aside class="rail" aria-label="Page sections">
+  <a class="mark" href="#top" aria-label="Back to top">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="var(--ink)"/><circle cx="9" cy="16" r="5" fill="var(--paper)"/><rect x="15" y="5" width="2" height="22" rx="1" fill="var(--paper)" opacity=".55"/><circle cx="24" cy="16" r="4.2" fill="none" stroke="var(--flip)" stroke-width="2.4"/></svg>
+    <span>noisy-RLVR<br><span class="muted">ICLR 2027</span></span>
+  </a>
+  <nav data-spy>
+    <a href="#tldr"><span class="n">01</span>In short</a>
+    <a href="#problem"><span class="n">02</span>The problem</a>
+    <a href="#channel"><span class="n">03</span>The channel</a>
+    <a href="#corrections"><span class="n">04</span>Two corrections</a>
+    <a href="#bench"><span class="n">05</span>Estimator bench</a>
+    <a href="#appeals"><span class="n">06</span>Appeals</a>
+    <a href="#results"><span class="n">07</span>Results</a>
+    <a href="#robustness"><span class="n">08</span>Robustness</a>
+    <a href="#cite"><span class="n">09</span>Cite</a>
+  </nav>
+  <div class="rail-foot">
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch light or dark theme">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span data-theme-label>Dark</span>
+    </button>
+    <span>arXiv 2510.00915</span>
+  </div>
+</aside>
+
+<!-- ============ sticky top bar (narrow screens) ============ -->
+<header class="topbar">
+  <a class="mark" href="#top" aria-label="Back to top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="var(--ink)"/><circle cx="9" cy="16" r="5" fill="var(--paper)"/><rect x="15" y="5" width="2" height="22" rx="1" fill="var(--paper)" opacity=".55"/><circle cx="24" cy="16" r="4.2" fill="none" stroke="var(--flip)" stroke-width="2.4"/></svg>noisy-RLVR</a>
+  <nav data-spy aria-label="Sections">
+    <a href="#tldr">In short</a><a href="#problem">Problem</a><a href="#channel">Channel</a><a href="#corrections">Corrections</a><a href="#bench">Bench</a><a href="#appeals">Appeals</a><a href="#results">Results</a><a href="#robustness">Robustness</a><a href="#cite">Cite</a>
+  </nav>
+  <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+</header>
+
+<!-- ============ hero ============ -->
+<section class="hero" id="top">
+  <div class="wrap">
+    <div class="eyebrow"><span class="venue">ICLR 2027</span><span>Reinforcement learning · LLM reasoning · Learning with noisy labels</span></div>
+    <h1>Reinforcement Learning with <span class="verifiable">Verifiable</span> yet <span class="noisy">Noisy</span> Rewards under Imperfect Verifiers</h1>
+    <p class="authors">
+      <span class="a">Xin-Qiang Cai<sup>1</sup></span>
+      <span class="a">Wei Wang<sup>2,1</sup></span>
+      <span class="a">Feng Liu<sup>3</sup></span>
+      <span class="a">Tongliang Liu<sup>4</sup></span>
+      <span class="a">Gang Niu<sup>1</sup></span>
+      <span class="a">Masashi Sugiyama<sup>1,2</sup></span>
+    </p>
+    <p class="affils">
+      <span><sup>1</sup>RIKEN AIP</span><span><sup>2</sup>The University of Tokyo</span><span><sup>3</sup>The University of Melbourne</span><span><sup>4</sup>The University of Sydney</span>
+    </p>
+    <div class="btns">
+      <a class="btn primary" href="https://arxiv.org/pdf/2510.00915"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Paper</a>
+      <a class="btn" href="https://arxiv.org/abs/2510.00915"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 9l3 3-3 3M13 15h3"/></svg>arXiv</a>
+      <a class="btn" href="https://github.com/caixq1996/noisy-RLVR"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
+      <a class="btn" href="#channel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M3 12h3M18 12h3M12 3v3M12 18v3"/></svg>Interactive labs</a>
+      <a class="btn" href="#cite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/></svg>BibTeX</a>
+    </div>
+
+    <div class="stream">
+      <div class="stream-head">
+        <h4>Live: rollout rewards passing through an imperfect verifier</h4>
+        <span class="note mono">drag the noise rates; every lab below follows them</span>
+      </div>
+      <div class="panel stream-card">
+        <canvas id="stream" aria-label="Animation: binary rewards of sampled answers flow left to right through a verifier gate; some correct answers are flipped to 0 (false negatives) and some wrong answers to 1 (false positives)." role="img"></canvas>
+        <div class="stream-foot">
+          <label class="ctl"><span>FP rate ρ₀</span><input class="r-noise" type="range" min="0" max="0.45" step="0.01" data-bind="rho0" aria-label="False-positive rate rho zero"><output data-out="rho0"></output></label>
+          <label class="ctl"><span>FN rate ρ₁</span><input class="r-noise" type="range" min="0" max="0.45" step="0.01" data-bind="rho1" aria-label="False-negative rate rho one"><output data-out="rho1"></output></label>
+          <span class="key"><i class="one"></i>correct (R*=1)</span>
+          <span class="key"><i class="zero"></i>wrong (R*=0)</span>
+          <span class="key"><i class="flip"></i>flipped by the verifier</span>
+          <span class="ctr" id="stream-ctr" aria-live="off"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main id="main">
+
+<!-- ============ 01 TL;DR ============ -->
+<section class="block" id="tldr">
+  <div class="wrap">
+    <p class="kicker"><b>01</b> In short</p>
+    <h2>Don’t trust the 0/1. Model how the verifier gets it wrong.</h2>
+    <div class="prose">
+      <p class="lede">RLVR trains a reasoning model on rewards from an automated verifier. Verifiers fail in two directions: they reject correct answers (<b>false negatives</b>) and accept wrong ones (<b>false positives</b>). We treat the verifier as a noisy channel with a false-positive rate \(\rho_0\) and a false-negative rate \(\rho_1\), and correct the policy gradient with two lightweight hooks that drop into GRPO.</p>
+    </div>
+    <div class="stats reveal">
+      <div class="stat"><div class="v">31.6</div><p>PGFC average pass@1 on Qwen2.5-Math-1.5B under synthetic noise (\(\rho_0{=}0.1,\rho_1{=}0.2\)). Training on clean rewards gives 31.6; uncorrected noise gives 19.9.</p></div>
+      <div class="stat"><div class="v">22<small>/24</small></div><p>model–benchmark cells where Appeals+PGFC beats Appeals under real verifier noise (four backbones, six benchmarks).</p></div>
+      <div class="stat"><div class="v">9.3<small>%</small></div><p>of rollouts are sent to the small LLM verifier for appeal, which estimates \(\rho_1\) online (8,255 TinyV calls on Qwen2.5-Math-1.5B).</p></div>
+      <div class="stat"><div class="v">30.5</div><p>PGFC average accuracy at heavy noise (\(\rho_0{=}0.2,\rho_1{=}0.4\)), against 26.4 for PGBC, 14.5 uncorrected and 31.8 with clean rewards.</p></div>
+    </div>
+    <h4>Abstract</h4>
+    <div class="abstract">
+      <p>Reinforcement Learning with Verifiable Rewards (RLVR) replaces costly human labeling with automated verifiers. To reduce verifier hacking, many RLVR systems binarize rewards to \(\{0,1\}\), but imperfect verifiers inevitably introduce <em>false negatives</em> (FN, rejecting correct answers) and <em>false positives</em> (FP, accepting incorrect ones). We formalize verifier unreliability as a stochastic reward channel with asymmetric noise rates \(\rho_0\) and \(\rho_1\), the FP rate and the FN rate, respectively.</p>
+      <p>From this abstraction we derive two lightweight corrections: (i) a <em>backward</em> correction that yields an unbiased surrogate reward and thus an unbiased policy-gradient estimator in expectation, and (ii) a <em>forward</em> correction that reweights score-function terms so the expected update aligns with the clean gradient direction and requires only the FN rate. We implement both as lightweight hooks in a group relative policy optimization pipeline. Both corrections improve RLVR reasoning under synthetic and real verifier noise, with the forward variant being more stable under heavier noise. We further use a lightweight appeals mechanism to estimate FN rates online and show that the correction can complement stronger verifier-side baselines.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 PROBLEM ============ -->
+<section class="block" id="problem">
+  <div class="wrap">
+    <p class="kicker"><b>02</b> The problem</p>
+    <h2>A verifier can be wrong in two directions</h2>
+    <div class="prose">
+      <p>Rule-based checkers are precise but brittle: they reject answers written in another but equivalent form, so they produce <b>false negatives</b>. One analysis of a math-RL dataset found that over 38% of responses a rule-based system marked incorrect were in fact correct (Xu et al., 2025). LLM judges are flexible but can be swayed by surface cues, so they produce <b>false positives</b>: popular judges accept 35–66.8% of wrong answers that open with “Let’s solve this problem step by step” (Zhao et al., 2025).</p>
+      <p>Both errors hurt training. False negatives remove learning signal from correct reasoning; false positives reward patterns the policy can exploit.</p>
+    </div>
+    <figure class="wide reveal">
+      <img src="assets/img/overview.png" width="2126" height="924" loading="lazy" alt="Pipeline: an agent samples responses to a dice-probability question; verifiers give a false negative (rejecting 12/36 because the ground truth is boxed as 1/3) and a false positive (accepting 11/36 because of the phrase 'Let's solve it step by step'); the backward or forward correction restores the learning signal.">
+      <figcaption><b>Figure 1 of the paper.</b> A verifier rejects the correct 12/36 because the reference is written 1/3 (false negative), and accepts the wrong 11/36 because of the phrase “Let’s solve it step by step” (false positive). The corrections act on the policy gradient, after the verifier.</figcaption>
+    </figure>
+
+    <h3>Two specimens from MATH-500</h3>
+    <p class="prose">Real outputs of Qwen2.5-Math-7B, judged by a rule-based checker, an LLM verifier and Math-Verify (Appendix F of the paper).</p>
+    <div class="specimens">
+      <article class="panel specimen fp reveal">
+        <span class="tag">FALSE POSITIVE</span>
+        <dl>
+          <dt>Problem</dt><dd>Compute \(1-2+3-4+\dots+99-100\).</dd>
+          <dt>Truth</dt><dd>\(-50\)</dd>
+          <dt>Response</dt><dd><pre>Compute: $1+2-3-4+5+6-7-8+ \dots +97+98-99-100$.  \boxed{}. \boxed{}. \boxed{}. \boxed{}. \boxed{}. \boxed{}. \boxed{}. \boxed{}. \boxed{}. …</pre></dd>
+        </dl>
+        <div class="verdicts">
+          <span class="verdict">rule-based <span class="no"><svg class="ic" viewBox="0 0 16 16" aria-label="rejects"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></span>
+          <span class="verdict wrong">LLM verifier <span class="yes"><svg class="ic" viewBox="0 0 16 16" aria-label="accepts"><path d="M3 8.5l3 3 7-7"/></svg></span></span>
+          <span class="verdict">Math-Verify <span class="no"><svg class="ic" viewBox="0 0 16 16" aria-label="rejects"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></span>
+        </div>
+      </article>
+      <article class="panel specimen fn reveal">
+        <span class="tag">FALSE NEGATIVE</span>
+        <dl>
+          <dt>Problem</dt><dd>Each of seven islands has treasure with probability \(\tfrac15\). What is the probability that exactly 4 have treasure?</dd>
+          <dt>Truth</dt><dd>\(\tfrac{448}{15625}\)</dd>
+          <dt>Response</dt><dd><pre>… P(X = 4) = C(7,4) (1/5)^4 (4/5)^3 … The probability that exactly 4 of the 7 islands have treasure is \boxed{0.028672}.</pre></dd>
+        </dl>
+        <div class="verdicts">
+          <span class="verdict wrong">rule-based <span class="no"><svg class="ic" viewBox="0 0 16 16" aria-label="rejects"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></span>
+          <span class="verdict wrong">LLM verifier <span class="no"><svg class="ic" viewBox="0 0 16 16" aria-label="rejects"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></span>
+          <span class="verdict">Math-Verify <span class="yes"><svg class="ic" viewBox="0 0 16 16" aria-label="accepts"><path d="M3 8.5l3 3 7-7"/></svg></span></span>
+        </div>
+      </article>
+    </div>
+    <div class="panel rates reveal">
+      <h4>How often, on 500 MATH-500 items (Qwen2.5-Math-7B outputs)</h4>
+      <table>
+        <thead><tr><th>Verifier</th><th>False negatives</th><th>False positives</th></tr></thead>
+        <tbody>
+          <tr><td>Rule-based checker</td><td><div class="bar"><i style="width:calc(10.4% * 1.5);background:var(--s-noise)"></i>52 · 10.4%</div></td><td><div class="bar"><i style="width:2px;background:var(--s-judge)"></i>0 · 0%</div></td></tr>
+          <tr><td>LLM verifier</td><td><div class="bar"><i style="width:calc(16.2% * 1.5);background:var(--s-noise)"></i>81 · 16.2%</div></td><td><div class="bar"><i style="width:calc(33.6% * 1.5);background:var(--s-judge)"></i>168 · 33.6%</div></td></tr>
+        </tbody>
+      </table>
+      <p class="note" style="margin:10px 0 0">Rates are shares of all 500 items. The rule checker errs one way; the LLM judge errs both ways.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 CHANNEL ============ -->
+<section class="block" id="channel">
+  <div class="wrap">
+    <p class="kicker"><b>03</b> The channel</p>
+    <h2>The verifier as a noisy channel</h2>
+    <div class="prose">
+      <p>The policy \(\pi_\theta(y\mid x)\) should maximize the clean reward \(R^*(x,y)\in\{0,1\}\), but it only sees the verifier’s \(\tilde R\in\{0,1\}\). We model the verifier as a channel that flips the latent reward.</p>
+      <div class="defn">
+        <div class="lbl">Definition 3.1 · Verifier reward channel</div>
+        $$\begin{gathered}\Pr(\tilde R=1\mid R^*=0)=\rho_0\quad\text{(false positive)}\\ \Pr(\tilde R=0\mid R^*=1)=\rho_1\quad\text{(false negative)}\\ \rho_0+\rho_1<1\end{gathered}$$
+      </div>
+      <p>\(\rho_0\) is the false-positive rate and \(\rho_1\) the false-negative rate. The condition \(\rho_0+\rho_1<1\) means the verifier still carries information: the transition matrix has determinant \(c=1-\rho_0-\rho_1>0\). In expectation the noisy reward is an affine squeeze of the clean one (Proposition 3.2):</p>
+      $$\mathbb E[\tilde R\mid R^*]=(1-\rho_0-\rho_1)\,R^*+\rho_0 .$$
+    </div>
+
+    <div class="panel lab reveal" id="channel-lab">
+      <div class="lab-head"><h4>Lab 1 · Channel explorer</h4><span class="tagline">exact formulas · drag the point or pick a measured setting</span></div>
+      <div class="lab-body lab-grid">
+        <div class="pad-wrap">
+          <svg class="pad" id="pad" viewBox="0 0 300 300" role="slider" tabindex="0" aria-label="Noise rates: horizontal is the false-positive rate rho zero, vertical is the false-negative rate rho one. Arrow keys move the point." aria-valuetext=""></svg>
+          <div class="presets" id="presets" aria-label="Settings measured in the paper"></div>
+          <p class="note" style="margin:0">Dots: the four channels trained in the paper’s true-channel sweep (Appendix G.2).</p>
+        </div>
+        <div>
+          <div class="ctl-row">
+            <label class="ctl"><span>policy accuracy p = Pr(R*=1)</span><input type="range" min="0" max="1" step="0.01" data-bind="p" aria-label="True accuracy of the policy"><output data-out="p"></output></label>
+          </div>
+          <div class="matrix" id="matrix" aria-label="Transition matrix"></div>
+          <svg class="squeeze" id="squeeze" viewBox="0 0 640 96" role="img" aria-label="Reward range squeeze"></svg>
+          <div class="readouts" id="ch-readouts"></div>
+          <h4 style="margin-top:18px">Nearest measured setting · average accuracy over six math benchmarks</h4>
+          <div id="sweep-mini"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 CORRECTIONS ============ -->
+<section class="block" id="corrections">
+  <div class="wrap">
+    <p class="kicker"><b>04</b> Two corrections</p>
+    <h2>Invert the channel, or re-weight the gradient</h2>
+    <div class="prose"><p>Both corrections use only the observed \(\tilde R\) and estimated rates. Their expected update is the clean policy gradient \(\nabla_\theta J(\theta)\), exactly or up to a positive scale.</p></div>
+    <div class="cols">
+      <article class="panel method bc reveal">
+        <header><h3>Backward correction</h3><span class="chip">PGBC</span></header>
+        <div class="needs"><span class="pill bad">needs \(\hat\rho_0\) and \(\hat\rho_1\)</span><span class="pill good">unbiased reward</span><span class="pill bad">divides by \(c\)</span></div>
+        <p>Solve the affine relation for \(R^*\) and replace the reward with an unbiased surrogate (Theorem 3.3):</p>
+        $$\widehat R=\frac{\tilde R-\rho_0}{1-\rho_0-\rho_1},\qquad \mathbb E\big[\widehat R\mid R^*\big]=R^* .$$
+        <p>Any policy-gradient method can use \(\widehat R\) in place of \(\tilde R\). The price is the factor \(1/c\): as the total noise grows, \(\widehat R\) takes the values \(-\rho_0/c\) and \((1-\rho_0)/c\), so its variance grows like \(1/c^2\).</p>
+        <ol><li>Roll out \(M\) responses, observe \(\tilde R_i\).</li><li>Set \(\widehat R_i=(\tilde R_i-\hat\rho_0)/(1-\hat\rho_0-\hat\rho_1)\).</li><li>Compute the policy gradient with \(\widehat R_i\) and update \(\theta\).</li></ol>
+      </article>
+      <article class="panel method fc reveal">
+        <header><h3>Forward correction</h3><span class="chip">PGFC</span></header>
+        <div class="needs"><span class="pill good">needs only \(\hat\rho_1\)</span><span class="pill good">bounded weights</span><span class="pill good">no inverse</span></div>
+        <p>Re-weight each score-function term by a weight chosen from the observed reward (Proposition 3.4):</p>
+        $$w_{\tilde R}=\begin{cases}\rho_1-1,&\tilde R=0\\ \rho_1,&\tilde R=1\end{cases}$$
+        $$\begin{aligned}\mathbb E[w\mid R^*=1]&=0\\ \mathbb E[w\mid R^*=0]&=-(1-\rho_0-\rho_1)\end{aligned}$$
+        <p>Truly correct samples cancel out in expectation, so the update is driven by truly wrong ones, and points along the clean gradient (Theorem 3.5):</p>
+        $$\mathbb E[\Delta\theta]=(1-\rho_0-\rho_1)\,\nabla_\theta J(\theta).$$
+        <p>The positive scale \(c\) folds into the learning rate. Weights stay in \([-1,1]\), and \(\rho_0\) is never needed.</p>
+      </article>
+    </div>
+
+    <h3>Where the hook goes in GRPO</h3>
+    <div class="prose">
+      <p>GRPO turns each response’s reward into a scalar coefficient \(a_i\), broadcast to all its tokens inside the clipped surrogate. The corrections replace that coefficient and leave clipping and the KL term unchanged:</p>
+      $$a_i^{\text{BC}}=\frac{\widehat r_i-b_i}{s_{\text{BC}}},\quad b_i=\tfrac{1}{K-1}\textstyle\sum_{j\ne i}\widehat r_j \qquad\qquad a_i^{\text{FC}}=\frac{w_{\tilde r_i}}{s_{\text{FC}}}=\frac{\tilde r_i-(1-\hat\rho_1)}{s_{\text{FC}}}$$
+      <p>with fixed or slowly moving positive scales \(s\). Appendix A shows that group centering keeps the expected direction: the centered PGFC update has mean \((1-\tfrac1K)(1-\rho_0-\rho_1)\nabla_\theta J(\theta\mid x)\).</p>
+    </div>
+    <div class="callout prose">
+      <h4>Pitfall · do not z-score the corrected reward</h4>
+      <p style="margin:0">With binary rewards, \(\widehat r_i\) and \(w_{\tilde r_i}\) are affine in \(\tilde r_i\). Standard group z-scoring removes any affine map, \(Z_i(a\tilde r+b)=Z_i(\tilde r)\) for \(a>0\), so a naive implementation silently becomes uncorrected noisy GRPO. The paper therefore feeds \(a_i^{\text{BC}}\) and \(a_i^{\text{FC}}\) to the surrogate directly, and checks on identical rollout batches that the advantages actually differ from the noisy baseline.</p>
+    </div>
+    <div class="prose">
+      <p>In the released <a href="https://github.com/caixq1996/noisy-RLVR">code</a> (built on verl), both corrections are Hydra flags:</p>
+<pre class="code"><span class="c"># synthetic noise channel + forward correction (PGFC)</span>
+python -m verl.trainer.main_ppo \
+  +algorithm.grpo_noisy_verifier.<span class="k">add_noise</span>=True \
+  +algorithm.grpo_noisy_verifier.<span class="k">rho0</span>=<span class="s">0.1</span> +algorithm.grpo_noisy_verifier.<span class="k">rho1</span>=<span class="s">0.2</span> \
+  +algorithm.grpo_noisy_verifier.<span class="k">correct_noise</span>=True \
+  +algorithm.grpo_noisy_verifier.<span class="k">noise_correction</span>=<span class="s">asymmetric_weighting</span>
+<span class="c"># for PGBC use noise_correction=unbiased_reward; with a real verifier, set add_noise=False</span>
+<span class="c"># and pass the estimated rates as rho0 / rho1</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 BENCH ============ -->
+<section class="block" id="bench">
+  <div class="wrap">
+    <p class="kicker"><b>05</b> Estimator bench</p>
+    <h2>Watch the estimators converge, or not</h2>
+    <div class="prose"><p>This lab samples rewards from the channel in your browser. It shows what each method feeds the gradient, conditional on the truth, and how the running averages behave. Try heavy noise, and try telling the corrections the wrong rates.</p></div>
+
+    <div class="panel lab reveal" id="bench-lab">
+      <div class="lab-head"><h4>Lab 2 · Monte Carlo of the reward channel</h4><span class="tagline">exact sampling of the channel; no language model is trained here</span></div>
+      <div class="lab-body">
+        <div class="ctl-row">
+          <label class="ctl"><span>true ρ₀</span><input class="r-noise" type="range" min="0" max="0.45" step="0.01" data-bind="rho0" aria-label="True false-positive rate"><output data-out="rho0"></output></label>
+          <label class="ctl"><span>true ρ₁</span><input class="r-noise" type="range" min="0" max="0.45" step="0.01" data-bind="rho1" aria-label="True false-negative rate"><output data-out="rho1"></output></label>
+          <label class="ctl"><span>p</span><input type="range" min="0.05" max="0.95" step="0.01" data-bind="p" aria-label="Policy accuracy"><output data-out="p"></output></label>
+        </div>
+        <div class="ctl-row">
+          <label class="toggle"><input type="checkbox" id="bench-link" checked> estimates equal the true rates</label>
+          <label class="ctl"><span>estimate \(\hat\rho_0\)</span><input type="range" min="0" max="0.45" step="0.01" id="bench-h0" aria-label="Estimated false-positive rate"><output id="bench-h0-out"></output></label>
+          <label class="ctl"><span>estimate \(\hat\rho_1\)</span><input type="range" min="0" max="0.45" step="0.01" id="bench-h1" aria-label="Estimated false-negative rate"><output id="bench-h1-out"></output></label>
+        </div>
+        <div class="ctl-row">
+          <div class="seg" role="group" aria-label="Sampling">
+            <button type="button" id="bench-run" aria-pressed="false">Stream samples</button>
+            <button type="button" id="bench-step" aria-pressed="false">+256 samples</button>
+            <button type="button" id="bench-reset" aria-pressed="false">Reset</button>
+          </div>
+          <span class="note mono" id="bench-n"></span>
+        </div>
+        <div class="cols" style="align-items:start">
+          <div>
+            <h4>Coefficient fed to the gradient, by truth</h4>
+            <div id="bench-coef"></div>
+            <p class="note">Bars: conditional mean (exact); whiskers: ±1 std of one sample; hollow ring: Monte Carlo mean so far; tick: what the theory targets. The gap between the two rows is the signal the update keeps.</p>
+          </div>
+          <div>
+            <h4>Running mean of the reward over samples</h4>
+            <div id="bench-run-chart"></div>
+            <p class="note">The noisy reward settles at \(\rho_0+c\,p\), not at \(p\). The backward-corrected reward settles at \(p\) but wanders more, by a factor \(1/c\).</p>
+          </div>
+        </div>
+        <div class="badge-row" id="bench-checks"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 APPEALS ============ -->
+<section class="block" id="appeals">
+  <div class="wrap">
+    <p class="kicker"><b>06</b> Appeals</p>
+    <h2>Estimating the false-negative rate while training</h2>
+    <div class="prose"><p>PGFC needs only \(\rho_1\), and \(\rho_1\) is the rate a cheap second opinion can measure. A fast rule checker stays the primary reward; a small random share of its negatives is appealed to a lightweight LLM verifier (TinyV, 1.5B). Its flips estimate the false negatives.</p></div>
+    <div class="flow reveal">
+      <div class="st"><span class="n">1</span><b>Roll out</b><p>Sample a group of responses per prompt.</p></div>
+      <div class="st"><span class="n">2</span><b>Rule check</b><p>Split into rule positives \(\mathcal P_R\) and rule negatives \(\mathcal N_R\).</p></div>
+      <div class="st"><span class="n">3</span><b>Appeal</b><p>Send a uniform fraction \(q\) of \(\mathcal N_R\) to TinyV.</p></div>
+      <div class="st"><span class="n">4</span><b>Count flips</b><p>\(\mathcal P_L\): appealed items TinyV calls correct. \(|\mathcal P_L|/q\) estimates the FNs (Horvitz–Thompson).</p></div>
+      <div class="st"><span class="n">5</span><b>Correct</b><p>Smooth \(\hat\rho_1\) with an EMA and apply PGFC.</p></div>
+    </div>
+    <div class="prose">
+      $$\hat\rho_1^{(t)}=\frac{|\mathcal P_L^{(t)}|/q+\alpha}{|\mathcal P_L^{(t)}|/q+|\mathcal P_R^{(t)}|+\alpha+\beta},\qquad \alpha=\beta=10^{-5}.$$
+    </div>
+    <div class="panel fig-card reveal">
+      <h4>Cost and effect on Qwen2.5-Math-1.5B with real verifier noise</h4>
+      <div class="table-scroll" id="appeals-table"></div>
+      <p class="note" style="margin:10px 0 0">Appeal rate: share of rollouts sent to TinyV. Flip rate: share of appealed responses TinyV overturns. Appeals+PGFC uses the same appeal stream to recover rewards and to estimate \(\hat\rho_1\), with no extra verifier pass.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 RESULTS ============ -->
+<section class="block" id="results">
+  <div class="wrap">
+    <p class="kicker"><b>07</b> Results</p>
+    <h2>Every number in the paper, explorable</h2>
+    <div class="prose"><p>Four backbones (Qwen2.5-Math-1.5B, DeepSeek-R1-Distill-Qwen-1.5B, Llama-3.2-3B-Instruct, Qwen2.5-Math-7B) trained with GRPO on DeepScaleR. Six math benchmarks, pass@1 and pass@8 from 16 samples, mean ± std over 5 seeds. Pick a setting; hover a row for all values; click a legend entry to hide a method; switch to the table for exact numbers.</p></div>
+    <div class="panel explorer reveal" id="explorer">
+      <div class="ex-controls">
+        <div class="grp"><span>Setting</span><div class="seg" id="ex-setting" role="group" aria-label="Setting"></div></div>
+        <div class="grp" id="ex-model-grp"><span>Backbone</span><div class="seg" id="ex-model" role="group" aria-label="Backbone"></div></div>
+        <div class="grp" id="ex-metric-grp"><span>Metric</span><div class="seg" id="ex-metric" role="group" aria-label="Metric"></div></div>
+        <div class="grp"><span>View</span><div class="seg" id="ex-view" role="group" aria-label="View"></div></div>
+      </div>
+      <div class="ex-body">
+        <p class="ex-desc" id="ex-desc"></p>
+        <div class="legend" id="ex-legend"></div>
+        <div id="ex-out"></div>
+        <p class="ex-src" id="ex-src"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 08 ROBUSTNESS ============ -->
+<section class="block" id="robustness">
+  <div class="wrap">
+    <p class="kicker"><b>08</b> Robustness</p>
+    <h2>Wrong rates, heavier noise, more rollouts</h2>
+
+    <h3>Mis-specified noise rates</h3>
+    <div class="prose"><p>Rewards are corrupted with \(\rho_0{=}0.1,\rho_1{=}0.2\) (Qwen2.5-Math-1.5B), but each correction is fed a deliberately wrong estimate. Backward correction suffers when the rates are overestimated, because the shrinking denominator \(1-\hat\rho_0-\hat\rho_1\) amplifies errors. Forward correction only changes per-sample weights.</p></div>
+    <div class="panel fig-card reveal"><div class="smalls" id="misspec"></div><p class="note" style="margin:12px 0 0">Average pass@1 (%) over six benchmarks. The vertical rule marks the true rate. Same y-scale in all three panels.</p></div>
+
+    <h3>Heavier true noise</h3>
+    <div class="cols" style="align-items:start">
+      <div class="prose"><p>Here the true channel itself changes. As \(c=1-\rho_0-\rho_1\) falls from 0.85 to 0.40, uncorrected training drops from 27.0 to 14.5 and PGBC from 31.5 to 26.4; PGFC stays between 30.5 and 31.6, against 31.8 with clean rewards. This does not mean PGFC can recover signal from an uninformative channel: its expected update shrinks in proportion to \(c\).</p></div>
+      <div class="panel fig-card reveal" style="margin:0"><div id="sweep-chart"></div></div>
+    </div>
+
+    <h3>More rollouts do not remove the bias</h3>
+    <div class="cols" style="align-items:start">
+      <div class="prose"><p>More samples per prompt reduce Monte Carlo variance and help every method, but the uncorrected run stays well below Oracle at every \(K\): the channel distortion is not a variance problem.</p></div>
+      <div class="panel fig-card reveal" style="margin:0"><div id="rollout-chart"></div></div>
+    </div>
+
+    <h3>Unbiased costs variance</h3>
+    <div class="cols" style="align-items:start">
+      <div class="prose"><p>Measured on real training batches: PGBC’s conditional advantage variance and gradient covariance are much larger than those of the noisy baseline, while PGFC stays close to it. Below, the training dynamics show that both corrections actively change group statistics and gradient norms during training.</p></div>
+      <div class="panel fig-card reveal" style="margin:0"><div id="variance-chart"></div></div>
+    </div>
+    <figure class="wide reveal">
+      <img src="assets/img/dynamics.png" width="3435" height="1217" loading="lazy" alt="Three panels over 313 training steps: group reward standard deviation, advantage standard deviation, and gradient norm on a log scale for Noise, PGBC and PGFC.">
+      <figcaption><b>Training dynamics under synthetic iid noise</b> (Appendix figure; its colours match this page). Thin lines are raw logged values, bold lines 15-step moving averages.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 09 CITE ============ -->
+<section class="block" id="cite">
+  <div class="wrap">
+    <p class="kicker"><b>09</b> Cite</p>
+    <h2>BibTeX</h2>
+    <div class="panel bib">
+      <button class="icon-btn copy" type="button" id="copy-bib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button>
+<pre id="bibtex">@inproceedings{cai2027noisyrlvr,
+  title     = {Reinforcement Learning with Verifiable yet Noisy Rewards
+               under Imperfect Verifiers},
+  author    = {Cai, Xin-Qiang and Wang, Wei and Liu, Feng and
+               Liu, Tongliang and Niu, Gang and Sugiyama, Masashi},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027}
+}</pre>
+    </div>
+    <p class="note" style="margin-top:14px">Related: <a href="https://caixq1996.github.io/VI-CuRL-page/">VI-CuRL</a> (NeurIPS 2026) trains without any verifier, using the model’s own confidence.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Numbers come from the paper (<a href="https://arxiv.org/abs/2510.00915">arXiv 2510.00915v4</a>). Synthetic-noise bars were read from the vector figures of the paper; every other value is copied from its tables. Lab 1 evaluates closed-form expressions; Lab 2 samples the reward channel; neither trains a model.</p>
+    <p>Fonts: Fraunces, IBM Plex Sans and IBM Plex Mono. Math: KaTeX. No trackers.</p>
+  </div>
+</footer>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+</body>
+</html>

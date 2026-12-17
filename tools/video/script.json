@@ -1,0 +1,78 @@
+{
+  "voice": "af_heart",
+  "speed": 1.0,
+  "scenes": [
+    {"id": "title", "chapter": "Intro", "mood": "intro", "lead": 1.2, "tail": 0.9, "lines": [
+      {"say": "Hi! This is a short tour of our I C L R twenty twenty-seven paper: Reinforcement Learning with Verifiable yet Noisy Rewards under Imperfect Verifiers.",
+       "cap": "Hi! This is a short tour of our ICLR 2027 paper: Reinforcement Learning with Verifiable yet Noisy Rewards under Imperfect Verifiers."}
+    ]},
+    {"id": "rlvr", "chapter": "Verifiers err", "mood": "problem", "lead": 0.5, "tail": 0.8, "lines": [
+      {"say": "Reasoning models are often trained with verifiable rewards.", "cap": "Reasoning models are often trained with verifiable rewards."},
+      {"say": "The policy samples answers, a verifier checks each one, and a correct answer earns a reward of one.", "cap": "The policy samples answers, a verifier checks each one, and a correct answer earns a reward of one."},
+      {"say": "But verifiers are imperfect. This one rejects twelve over thirty-six, because the reference says one third, and accepts a wrong answer that simply opens with: let's solve it step by step.",
+       "cap": "But verifiers are imperfect. This one rejects 12/36, because the reference says 1/3, and accepts a wrong answer that simply opens with “Let's solve it step by step.”"}
+    ]},
+    {"id": "errors", "chapter": "Two kinds of error", "mood": "problem", "lead": 0.4, "tail": 0.8, "lines": [
+      {"say": "So verifiers err in two directions.", "cap": "So verifiers err in two directions."},
+      {"say": "Rule-based checkers reject correct answers written in another form. On MATH five hundred, one missed fifty-two of five hundred items.",
+       "cap": "Rule-based checkers reject correct answers written in another form. On MATH-500, one missed 52 of 500 items."},
+      {"say": "L L M judges can be fooled the other way. One accepted a response made of nothing but empty boxes, and made one hundred and sixty-eight false positives.",
+       "cap": "LLM judges can be fooled the other way: one accepted a response made of nothing but empty boxes, and made 168 false positives."}
+    ]},
+    {"id": "channel", "chapter": "A noisy channel", "mood": "theory", "lead": 0.4, "tail": 0.9, "lines": [
+      {"say": "We model the verifier as a noisy channel.", "cap": "We model the verifier as a noisy channel."},
+      {"say": "A wrong answer is accepted with probability rho zero, the false-positive rate. A correct answer is rejected with probability rho one, the false-negative rate.",
+       "cap": "A wrong answer is accepted with probability ρ₀, the false-positive rate. A correct answer is rejected with probability ρ₁, the false-negative rate."},
+      {"say": "On average, the observed reward is a squeezed copy of the truth: c times the true reward, plus rho zero, where c is one minus rho zero minus rho one.",
+       "cap": "On average, the observed reward is a squeezed copy of the truth: c times the true reward, plus ρ₀, where c = 1 − ρ₀ − ρ₁."}
+    ]},
+    {"id": "stall", "chapter": "Why GRPO stalls", "mood": "problem", "lead": 0.4, "tail": 0.9, "lines": [
+      {"say": "Why does this hurt G R P O? A group of eight wrong answers should teach nothing.", "cap": "Why does this hurt GRPO? A group of eight wrong answers should teach nothing."},
+      {"say": "But with rho zero at zero point one, fifty-seven percent of such groups contain a false positive, and after normalization that lucky wrong answer gets an advantage of about plus two point five.",
+       "cap": "But with ρ₀ = 0.1, 57% of such groups contain a false positive, and after normalization that lucky wrong answer gets an advantage of about +2.5."},
+      {"say": "In our runs, a quarter of the update energy of uncorrected G R P O comes from these signal-free groups, and it ends level with the base model.",
+       "cap": "In our runs, a quarter of the update energy of uncorrected GRPO comes from these signal-free groups, and it ends level with the base model."}
+    ]},
+    {"id": "pgbc", "chapter": "Backward correction", "mood": "method", "lead": 0.4, "tail": 0.9, "lines": [
+      {"say": "Our first fix, backward correction, or P G B C, inverts the channel: subtract rho zero, then divide by c.",
+       "cap": "Our first fix, backward correction (PGBC), inverts the channel: subtract ρ₀, then divide by c."},
+      {"say": "The corrected reward is unbiased. But dividing by c inflates its variance, and heavy noise makes c small.",
+       "cap": "The corrected reward is unbiased. But dividing by c inflates its variance, and heavy noise makes c small."}
+    ]},
+    {"id": "pgfc", "chapter": "Forward correction", "mood": "method", "lead": 0.4, "tail": 0.9, "lines": [
+      {"say": "The second fix, forward correction, or P G F C, keeps the reward and re-weights the gradient.",
+       "cap": "The second fix, forward correction (PGFC), keeps the reward and reweights the gradient."},
+      {"say": "A rejected answer gets weight rho one minus one. An accepted answer gets weight rho one.",
+       "cap": "A rejected answer gets weight ρ₁ − 1. An accepted answer gets weight ρ₁."},
+      {"say": "On average, truly correct answers cancel out and wrong answers are pushed down, so the expected update points along the clean gradient, scaled by c.",
+       "cap": "On average, truly correct answers cancel out and wrong answers are pushed down, so the expected update points along the clean gradient, scaled by c."},
+      {"say": "It needs only the false-negative rate, and its weights stay between minus one and one.",
+       "cap": "It needs only the false-negative rate, and its weights stay between −1 and 1."}
+    ]},
+    {"id": "appeals", "chapter": "Appeals", "mood": "method", "lead": 0.4, "tail": 0.9, "lines": [
+      {"say": "To estimate rho one during training, we appeal a small random share of rule-rejected answers to a lightweight L L M verifier, Tiny V.",
+       "cap": "To estimate ρ₁ during training, we appeal a small random share of rule-rejected answers to a lightweight LLM verifier, TinyV."},
+      {"say": "Only about nine percent of rollouts are appealed.", "cap": "Only about 9% of rollouts are appealed."}
+    ]},
+    {"id": "results", "chapter": "Results", "mood": "results", "lead": 0.4, "tail": 0.9, "lines": [
+      {"say": "With synthetic noise on [Qwen](/kwˈɛn/) two point five Math, one point five B, uncorrected training stays at the base model, while both corrections come within half a point of the clean-reward oracle.",
+       "cap": "With synthetic noise on Qwen2.5-Math-1.5B, uncorrected training stays at the base model, while both corrections come within half a point of the clean-reward oracle."},
+      {"say": "Under real verifier noise, appeals plus P G F C beats plain appeals in twenty-two of twenty-four model and benchmark cells.",
+       "cap": "Under real verifier noise, Appeals+PGFC beats plain appeals in 22 of 24 model–benchmark cells."}
+    ]},
+    {"id": "sweep", "chapter": "Heavier noise", "mood": "results", "lead": 0.4, "tail": 0.9, "lines": [
+      {"say": "As the true noise grows, backward correction degrades, while forward correction stays within one point three of the oracle.",
+       "cap": "As the true noise grows, backward correction degrades, while forward correction stays within 1.3 points of the oracle."}
+    ]},
+    {"id": "controls", "chapter": "Controls", "mood": "results", "lead": 0.4, "tail": 0.9, "lines": [
+      {"say": "And the gain comes from the correction itself. Matched controls that drop normalization, or use doctor G R P O, or a fixed baseline, stay far below.",
+       "cap": "And the gain comes from the correction itself. Matched controls that drop normalization, or use Dr. GRPO, or a fixed baseline, stay far below."},
+      {"say": "An independent grader re-scored the saved generations, and the ranking of methods did not change.",
+       "cap": "An independent grader re-scored the saved generations, and the ranking of methods did not change."}
+    ]},
+    {"id": "outro", "chapter": "Takeaway", "mood": "outro", "lead": 0.4, "tail": 3.2, "lines": [
+      {"say": "So: treat verifier errors as noise, and correct the gradient.", "cap": "So: treat verifier errors as noise, and correct the gradient."},
+      {"say": "Code and interactive demos are on the project page. Thanks for watching!", "cap": "Code and interactive demos are on the project page. Thanks for watching!"}
+    ]}
+  ]
+}

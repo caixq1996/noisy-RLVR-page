@@ -27,32 +27,32 @@ const METHOD = {
 
 const SETTINGS = {
   synthetic: {
-    label: "Synthetic noise", models: true, metrics: true,
+    label: "Synthetic noise", models: true, metrics: true, modelKeys: () => Object.keys(DATA.synthetic.pass1),
     methods: ["Base", "Oracle", "Noise", "PGBC", "PGFC"], ours: "PGFC", base: "Noise",
     get: (m, k) => DATA.synthetic[k][m],
     desc: "Rewards from a clean checker are corrupted on purpose with <b>\u03c1\u2080 = 0.1, \u03c1\u2081 = 0.2</b>. Base: no RL. Oracle: training on the clean rewards, the ceiling. Noise: training on the corrupted rewards without correction.",
-    src: "Paper Figures 2 (pass@1) and 3 (pass@8). Values read from the vector figures; mean ± std over 5 seeds.",
+    src: "ICLR 2027 paper, Figures 2 (pass@1) and 3 (pass@8). Values read from the vector figures; mean ± std over 5 seeds.",
   },
   real: {
-    label: "Real verifier noise", models: true, metrics: true,
+    label: "Real verifier noise", models: true, metrics: true, modelKeys: () => Object.keys(DATA.real.pass1),
     methods: ["Base", "Rule", "Judge", "Appeals", "AppealsPGFC"], ours: "AppealsPGFC", base: "Appeals",
     get: (m, k) => DATA.real[k][m],
     desc: "No injected noise: the verifiers’ own mistakes. <b>Rule</b>: rule-based checker. <b>LLM-as-Judge</b>: direct LLM-judge rewards. <b>Appeals</b>: rule reward plus TinyV appeals on negatives, no gradient correction. <b>Appeals+PGFC</b>: the same appeals also estimate \\(\\hat\\rho_1\\) online, and PGFC corrects the gradient.",
-    src: "Paper Table 1 (pass@1) and the pass@8 table in Appendix C. Mean ± std over 5 seeds.",
+    src: "ICLR 2027 paper, Table 1 (pass@1) and Table 3 (pass@8). Mean ± std over 5 seeds.",
   },
   noniid: {
     label: "Non-iid noise", models: false, metrics: true, fixedModel: "Qwen2.5-Math-1.5B",
     methods: ["Base", "Noise", "PGBC", "PGFC"], ours: "PGFC", base: "Noise",
     get: (m, k) => DATA.noniid[k],
     desc: "Format-dependent noise that breaks the constant-rate model: FP rate 0.2 everywhere, but FN rate 0.05 for canonical answers and 0.45 for risky formats (decimals, missing \\boxed{}), with flips decided by hashing each sample.",
-    src: "Paper Table 2 (Qwen2.5-Math-1.5B). The table reports means only.",
+    src: "ICLR 2027 paper, Table 2 (Qwen2.5-Math-1.5B). The table reports means only.",
   },
   stronger: {
     label: "Stronger checker", models: false, metrics: true, fixedModel: "Qwen2.5-Math-1.5B",
     methods: ["Stronger", "StrongerPGFC"], ours: "StrongerPGFC", base: "Stronger",
     get: (m, k) => DATA.stronger[k],
     desc: "A stronger verifier baseline: Math-Verify parse-and-verify with equivalence checking, under the synthetic rates \u03c1\u2080 = 0.1, \u03c1\u2081 = 0.2. Appeals+PGFC keeps the rule reward as the primary signal and calls Math-Verify only on appealed rule negatives.",
-    src: "Paper Appendix C, complementarity with stronger verifiers (Qwen2.5-Math-1.5B). Means only.",
+    src: "ICLR 2027 paper, Table 5 (Qwen2.5-Math-1.5B). Means only.",
   },
   compass: {
     label: "CompassVerifier", models: false, metrics: false, fixedModel: "Qwen2.5-Math-1.5B", metricNote: "pass@1",
@@ -60,7 +60,7 @@ const SETTINGS = {
     benches: ["AIME24", "AIME25", "AMC23", "MATH500", "Minerva", "Olympiad"],
     get: () => DATA.compass,
     desc: "CompassVerifier-3B audits both rule negatives and rule positives, so both rates can be estimated: PGBC uses \\(\\hat\\rho_0\\) and \\(\\hat\\rho_1\\), PGFC only \\(\\hat\\rho_1\\). Both beat training on the verifier directly and plain Compass appeals.",
-    src: "Paper Appendix G.1 (Qwen2.5-Math-1.5B). No average reported.",
+    src: "ICLR 2027 paper, Table 8 in Appendix G.1 (Qwen2.5-Math-1.5B). No average reported.",
   },
   reinforce: {
     label: "Plain REINFORCE", models: false, metrics: false, fixedModel: "Qwen2.5-Math-1.5B", metricNote: "score",
@@ -68,7 +68,7 @@ const SETTINGS = {
     benches: ["AIME24", "AIME25", "AMC23", "MATH500", "Minerva", "Olympiad"],
     get: () => DATA.reinforce,
     desc: "Outside GRPO’s clipped surrogate: each response’s coefficient (\\(R^*\\), \\(\\tilde R\\), \\(\\widehat R\\) or \\(\\tilde R-(1-\\hat\\rho_1)\\)) multiplies its score function directly. Both corrections beat the noisy run on every benchmark.",
-    src: "Paper Appendix G.4, direct-coefficient REINFORCE (Qwen2.5-Math-1.5B).",
+    src: "ICLR 2027 paper, Table 12 in Appendix G.5 (Qwen2.5-Math-1.5B).",
   },
   general: {
     label: "General capability", models: false, metrics: false, fixedModel: "Llama-3.2-3B-Instruct", metricNote: "accuracy",
@@ -76,7 +76,7 @@ const SETTINGS = {
     benches: DATA.general.benches,
     get: () => Object.fromEntries(["Base", "Oracle", "Noise", "PGBC", "PGFC"].map((k) => [k, DATA.general[k].map((v) => [v, 0])])),
     desc: "Does noisy RLVR on math damage everything else? After training on DeepScaleR with \u03c1\u2080 = 0.1, \u03c1\u2081 = 0.2, the uncorrected run loses 30 points on ARC-Challenge; both corrections stay at the base model’s level.",
-    src: "Paper Appendix C, general capability retention (Llama-3.2-3B-Instruct). Accuracy (%).",
+    src: "ICLR 2027 paper, Table 6 in Appendix C.5 (Llama-3.2-3B-Instruct). Accuracy (%).",
   },
 };
 
@@ -103,7 +103,9 @@ export function initResults() {
     segButtons(document.getElementById("ex-setting"), Object.entries(SETTINGS).map(([k, v]) => [k, v.label]), ex.setting, (k) => { ex.setting = k; ex.hidden.clear(); controls(); draw(); });
     document.getElementById("ex-model-grp").style.display = S.models ? "" : "none";
     document.getElementById("ex-metric-grp").style.display = S.metrics ? "" : "none";
-    segButtons(document.getElementById("ex-model"), Object.entries(MODEL_LABEL), ex.model, (k) => { ex.model = k; controls(); draw(); });
+    const keys = S.modelKeys ? S.modelKeys() : Object.keys(MODEL_LABEL);
+    if (!keys.includes(ex.model)) ex.model = keys[0];
+    segButtons(document.getElementById("ex-model"), keys.map((k) => [k, MODEL_LABEL[k]]), ex.model, (k) => { ex.model = k; controls(); draw(); });
     segButtons(document.getElementById("ex-metric"), [["pass1", "pass@1"], ["pass8", "pass@8"]], ex.metric, (k) => { ex.metric = k; controls(); draw(); });
     segButtons(document.getElementById("ex-view"), [["chart", "Chart"], ["table", "Table"]], ex.view, (k) => { ex.view = k; controls(); draw(); });
     const model = S.models ? MODEL_LABEL[ex.model] : S.fixedModel;
@@ -115,7 +117,7 @@ export function initResults() {
   };
   controls();
 
-  initMisspec(); initSweep(); initRollouts(); initVariance(); initAppealsTable();
+  initMisspec(); initSweep(); initRollouts(); initVariance(); initAppealsTable(); initAblation(); initRegrade();
 }
 
 function renderLegend(draw) {
@@ -352,4 +354,87 @@ function initAppealsTable() {
   box.innerHTML = `<table class="data"><thead><tr><th>Method</th><th>Avg pass@1</th><th>Avg pass@8</th><th>Appeal rate</th><th>Flip rate</th><th>TinyV calls</th></tr></thead><tbody>${rows
     .map((r) => `<tr class="${r.method.includes("PGFC") ? "ours" : ""}"><td>${r.method}</td><td class="${r.p1[0] === Math.max(...rows.map((q) => q.p1[0])) ? "best" : ""}">${r.p1[0].toFixed(1)} <span class="sd">± ${r.p1[1].toFixed(1)}</span></td><td class="${r.p8[0] === Math.max(...rows.map((q) => q.p8[0])) ? "best" : ""}">${r.p8[0].toFixed(1)} <span class="sd">± ${r.p8[1].toFixed(1)}</span></td><td>${(r.appeal * 100).toFixed(1)}%</td><td>${(r.flip * 100).toFixed(1)}%</td><td>${r.calls.toLocaleString("en-US")}</td></tr>`)
     .join("")}</tbody></table>`;
+}
+
+
+/* ---------------- ICLR 2027 additions: matched ablations and independent re-grading ---------------- */
+
+function initAblation() {
+  const box = document.getElementById("ablation-chart");
+  if (!box) return;
+  const rows = DATA.ablation;
+  const colOf = (r) => (r.ours === "PGFC" ? "--s-pgfc" : r.ours === "PGBC" ? "--s-pgbc" : r.ref ? "--s-oracle" : r.group === "base" ? "--s-base" : "--s-noise");
+  onResize(box, (width) => {
+    const narrow = width < 560;
+    const labelW = narrow ? 150 : 270, rowH = 24, gapH = 22;
+    let y = 6;
+    const layout = [];
+    let prevGroup = null;
+    for (const r of rows) {
+      if (r.group !== prevGroup) { if (r.group !== "base") { layout.push({ head: r.group, y: y + 14 }); y += gapH; } prevGroup = r.group; }
+      layout.push({ r, y }); y += rowH;
+    }
+    const H = y + 24;
+    const svg = svgRoot(box, width, H, "Matched advantage-construction ablations: average pass@1");
+    const x = linear(0, 35, labelW, width - 48);
+    for (const t of [0, 10, 20, 30]) {
+      el("line", { x1: x(t), x2: x(t), y1: 0, y2: H - 20, style: { stroke: t ? "var(--grid)" : "var(--axis)" } }, svg);
+      el("text", { x: x(t), y: H - 6, "text-anchor": "middle", class: "num", text: t }, svg);
+    }
+    const oracle = rows.find((r) => r.label === "Oracle GRPO").v[0];
+    el("line", { x1: x(oracle), x2: x(oracle), y1: 0, y2: H - 20, style: { stroke: "var(--s-oracle)", strokeWidth: 1 } }, svg);
+    el("text", { x: x(oracle) + 5, y: 14, class: "num", text: "Oracle GRPO", style: { fill: "var(--ink-2)" } }, svg);
+    for (const L of layout) {
+      if (L.head) { el("text", { x: 0, y: L.y, class: "num", text: L.head === "ours" ? "ours" : L.head, style: { fill: "var(--ink-3)", textTransform: "uppercase", letterSpacing: ".05em" } }, svg); continue; }
+      const r = L.r, col = colOf(r);
+      const lab = narrow ? r.label.replace("REINFORCE, ", "REINF., ").replace(" reward-mean", "").replace("fixed baseline ", "") : r.label;
+      el("text", { x: 0, y: L.y + 15, class: r.ours ? "lbl-strong" : "lbl", text: lab }, svg);
+      el("rect", { x: x(0), y: L.y + 5, width: Math.max(2, x(r.v[0]) - x(0)), height: 13, rx: 2, style: { fill: `var(${col})`, opacity: r.ref ? 0.55 : 1 } }, svg);
+      el("line", { x1: x(r.v[0] - r.v[1]), x2: x(r.v[0] + r.v[1]), y1: L.y + 11.5, y2: L.y + 11.5, style: { stroke: "var(--ink)", strokeWidth: 1, opacity: 0.55 } }, svg);
+      el("text", { x: x(r.v[0] + r.v[1]) + 6, y: L.y + 16, class: "num", text: r.v[0].toFixed(1), style: { fill: "var(--ink)" } }, svg);
+      const hit = el("rect", { x: 0, y: L.y, width, height: rowH, class: "hit", tabindex: 0 }, svg);
+      hover(hit, () => `<div class="tt-h">${r.label}</div><div class="small">coefficient ${tx(r.coef)}</div>` + rowHTML(col, "avg pass@1", r.v[0].toFixed(1), r.v[1]));
+    }
+  });
+}
+
+function initRegrade() {
+  const box = document.getElementById("regrade-chart");
+  if (!box) return;
+  const rows = DATA.regrade;
+  const colOf = (r) => ({ Noise: "--s-noise", PGBC: "--s-pgbc", PGFC: "--s-pgfc", Rule: "--s-rule", Appeals: "--s-appeals", "Appeals+PGFC": "--s-pgfc", "LLM-as-Judge": "--s-judge" })[r.row];
+  onResize(box, (width) => {
+    const narrow = width < 560;
+    const labelW = narrow ? 118 : 190, rowH = 26, headH = 22;
+    let y = 22;
+    const layout = []; let prev = null;
+    for (const r of rows) {
+      const g = `${r.model} \u00b7 ${r.setting === "synthetic" ? "synthetic noise" : "real verifier noise"}`;
+      if (g !== prev) { layout.push({ head: g, y: y + 12 }); y += headH; prev = g; }
+      layout.push({ r, y }); y += rowH;
+    }
+    const H = y + 26;
+    const svg = svgRoot(box, width, H, "Six-benchmark average under rule grading and under an independent grader");
+    const x = linear(5, 40, labelW, width - 56);
+    for (const t of [10, 20, 30, 40]) {
+      el("line", { x1: x(t), x2: x(t), y1: 16, y2: H - 20, style: { stroke: "var(--grid)" } }, svg);
+      el("text", { x: x(t), y: H - 6, "text-anchor": "middle", class: "num", text: t }, svg);
+    }
+    // key
+    el("circle", { cx: labelW + 6, cy: 8, r: 4.5, style: { fill: "var(--surface)", stroke: "var(--ink-2)", strokeWidth: 1.8 } }, svg);
+    el("text", { x: labelW + 15, y: 12, class: "num", text: "rule grading" }, svg);
+    el("circle", { cx: labelW + 110, cy: 8, r: 5, style: { fill: "var(--ink-2)" } }, svg);
+    el("text", { x: labelW + 119, y: 12, class: "num", text: "independent grader" }, svg);
+    for (const L of layout) {
+      if (L.head) { el("text", { x: 0, y: L.y, class: "num", text: L.head, style: { fill: "var(--ink-3)" } }, svg); continue; }
+      const r = L.r, col = colOf(r), cy = L.y + 13;
+      el("text", { x: 0, y: cy + 4, class: r.row.includes("PG") ? "lbl-strong" : "lbl", text: r.row }, svg);
+      el("line", { x1: x(r.rule), x2: x(r.ind), y1: cy, y2: cy, style: { stroke: `var(${col})`, strokeWidth: 3, opacity: 0.45, strokeLinecap: "round" } }, svg);
+      el("circle", { cx: x(r.rule), cy, r: 5, style: { fill: "var(--surface)", stroke: `var(${col})`, strokeWidth: 2 } }, svg);
+      el("circle", { cx: x(r.ind), cy, r: 5.5, style: { fill: `var(${col})`, stroke: "var(--surface)", strokeWidth: 1.5 } }, svg);
+      el("text", { x: x(r.ind) + 10, y: cy + 4, class: "num", text: `${r.ind.toFixed(1)} (+${(r.ind - r.rule).toFixed(1)})`, style: { fill: "var(--ink-2)" } }, svg);
+      const hit = el("rect", { x: 0, y: L.y, width, height: rowH, class: "hit", tabindex: 0 }, svg);
+      hover(hit, () => `<div class="tt-h">${r.row} \u00b7 ${r.model}</div>` + rowHTML(col, "rule grading", r.rule.toFixed(1)) + rowHTML(col, "independent grader", r.ind.toFixed(1)));
+    }
+  });
 }

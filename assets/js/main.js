@@ -4,6 +4,7 @@ import { initStream } from "./stream.js";
 import { initChannelLab } from "./channel-lab.js";
 import { initBench } from "./bench.js";
 import { initResults } from "./results.js";
+import { initStall } from "./stall.js";
 
 const root = document.documentElement;
 
@@ -72,6 +73,22 @@ function bib() {
   });
 }
 
+async function chapters() {
+  const video = document.getElementById("explainer"), box = document.getElementById("chapters");
+  if (!video || !box) return;
+  let list = [];
+  try { list = await (await fetch("assets/video/chapters.json")).json(); } catch (e) { return; }
+  const fmtT = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  box.innerHTML = list.map((c, i) => `<button type="button" data-i="${i}"><span class="t">${fmtT(c.start)}</span>${c.title}</button>`).join("");
+  const btns = [...box.querySelectorAll("button")];
+  btns.forEach((b) => b.addEventListener("click", () => { video.currentTime = list[+b.dataset.i].start + 0.01; video.play(); }));
+  video.addEventListener("timeupdate", () => {
+    let cur = 0;
+    list.forEach((c, i) => { if (video.currentTime >= c.start) cur = i; });
+    btns.forEach((b, i) => b.classList.toggle("on", i === cur));
+  });
+}
+
 function safe(fn, name) { try { fn(); } catch (e) { console.error(`[${name}]`, e); } }
 
 safe(theme, "theme");
@@ -81,6 +98,8 @@ safe(initStream, "stream");
 safe(initChannelLab, "channel");
 safe(initBench, "bench");
 safe(initResults, "results");
+safe(initStall, "stall");
+safe(chapters, "chapters");
 safe(spy, "spy");
 safe(reveal, "reveal");
 safe(bib, "bib");

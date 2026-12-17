@@ -1,0 +1,50 @@
+[
+ {
+  "start": 0.0,
+  "title": "Intro"
+ },
+ {
+  "start": 12.407,
+  "title": "Verifiers err"
+ },
+ {
+  "start": 36.223,
+  "title": "Two kinds of error"
+ },
+ {
+  "start": 58.208,
+  "title": "A noisy channel"
+ },
+ {
+  "start": 82.459,
+  "title": "Why GRPO stalls"
+ },
+ {
+  "start": 109.761,
+  "title": "Backward correction"
+ },
+ {
+  "start": 125.115,
+  "title": "Forward correction"
+ },
+ {
+  "start": 152.597,
+  "title": "Appeals"
+ },
+ {
+  "start": 165.897,
+  "title": "Results"
+ },
+ {
+  "start": 187.111,
+  "title": "Heavier noise"
+ },
+ {
+  "start": 195.228,
+  "title": "Controls"
+ },
+ {
+  "start": 212.267,
+  "title": "Takeaway"
+ }
+]

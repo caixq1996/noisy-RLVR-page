@@ -37,14 +37,15 @@
   </a>
   <nav data-spy>
     <a href="#tldr"><span class="n">01</span>In short</a>
-    <a href="#problem"><span class="n">02</span>The problem</a>
-    <a href="#channel"><span class="n">03</span>The channel</a>
-    <a href="#corrections"><span class="n">04</span>Two corrections</a>
-    <a href="#bench"><span class="n">05</span>Estimator bench</a>
-    <a href="#appeals"><span class="n">06</span>Appeals</a>
-    <a href="#results"><span class="n">07</span>Results</a>
-    <a href="#robustness"><span class="n">08</span>Robustness</a>
-    <a href="#cite"><span class="n">09</span>Cite</a>
+    <a href="#video"><span class="n">02</span>Video</a>
+    <a href="#problem"><span class="n">03</span>The problem</a>
+    <a href="#channel"><span class="n">04</span>The channel</a>
+    <a href="#corrections"><span class="n">05</span>Two corrections</a>
+    <a href="#bench"><span class="n">06</span>Estimator bench</a>
+    <a href="#appeals"><span class="n">07</span>Appeals</a>
+    <a href="#results"><span class="n">08</span>Results</a>
+    <a href="#robustness"><span class="n">09</span>Controls</a>
+    <a href="#cite"><span class="n">10</span>Cite</a>
   </nav>
   <div class="rail-foot">
     <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch light or dark theme">
@@ -58,7 +59,7 @@
 <header class="topbar">
   <a class="mark" href="#top" aria-label="Back to top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="var(--ink)"/><circle cx="9" cy="16" r="5" fill="var(--paper)"/><rect x="15" y="5" width="2" height="22" rx="1" fill="var(--paper)" opacity=".55"/><circle cx="24" cy="16" r="4.2" fill="none" stroke="var(--flip)" stroke-width="2.4"/></svg>noisy-RLVR</a>
   <nav data-spy aria-label="Sections">
-    <a href="#tldr">In short</a><a href="#problem">Problem</a><a href="#channel">Channel</a><a href="#corrections">Corrections</a><a href="#bench">Bench</a><a href="#appeals">Appeals</a><a href="#results">Results</a><a href="#robustness">Robustness</a><a href="#cite">Cite</a>
+    <a href="#tldr">In short</a><a href="#video">Video</a><a href="#problem">Problem</a><a href="#channel">Channel</a><a href="#corrections">Corrections</a><a href="#bench">Bench</a><a href="#appeals">Appeals</a><a href="#results">Results</a><a href="#robustness">Controls</a><a href="#cite">Cite</a>
   </nav>
   <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
 </header>
@@ -80,10 +81,12 @@
       <span><sup>1</sup>RIKEN AIP</span><span><sup>2</sup>The University of Tokyo</span><span><sup>3</sup>The University of Melbourne</span><span><sup>4</sup>The University of Sydney</span>
     </p>
     <div class="btns">
-      <a class="btn primary" href="https://arxiv.org/pdf/2510.00915"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Paper</a>
+      <a class="btn primary" href="https://openreview.net/pdf?id=zYUaM9Xm0l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Paper</a>
+      <a class="btn" href="https://openreview.net/forum?id=zYUaM9Xm0l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>OpenReview</a>
       <a class="btn" href="https://arxiv.org/abs/2510.00915"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 9l3 3-3 3M13 15h3"/></svg>arXiv</a>
       <a class="btn" href="https://github.com/caixq1996/noisy-RLVR"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
-      <a class="btn" href="#channel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M3 12h3M18 12h3M12 3v3M12 18v3"/></svg>Interactive labs</a>
+      <a class="btn" href="#video"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Video</a>
+      <a class="btn" href="#channel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M3 12h3M18 12h3M12 3v3M12 18v3"/></svg>Labs</a>
       <a class="btn" href="#cite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/></svg>BibTeX</a>
     </div>
 
@@ -131,10 +134,26 @@
   </div>
 </section>
 
-<!-- ============ 02 PROBLEM ============ -->
+<!-- ============ 02 VIDEO ============ -->
+<section class="block" id="video">
+  <div class="wrap">
+    <p class="kicker"><b>02</b> Video</p>
+    <h2>The paper in under four minutes</h2>
+    <p class="prose">A narrated walkthrough: why verifiers mislead RLVR, the noisy-channel model, the two corrections, and the results. English captions are on by default.</p>
+    <div class="panel video-card reveal">
+      <video id="explainer" controls preload="metadata" playsinline poster="assets/video/poster.jpg">
+        <source src="assets/video/noisy-RLVR_explainer.mp4" type="video/mp4">
+        <track kind="captions" src="assets/video/noisy-RLVR_explainer.vtt" srclang="en" label="English" default>
+      </video>
+    </div>
+    <div class="chapters" id="chapters" aria-label="Video chapters"></div>
+  </div>
+</section>
+
+<!-- ============ 03 PROBLEM ============ -->
 <section class="block" id="problem">
   <div class="wrap">
-    <p class="kicker"><b>02</b> The problem</p>
+    <p class="kicker"><b>03</b> The problem</p>
     <h2>A verifier can be wrong in two directions</h2>
     <div class="prose">
       <p>Rule-based checkers are precise but brittle: they reject answers written in another but equivalent form, so they produce <b>false negatives</b>. One analysis of a math-RL dataset found that over 38% of responses a rule-based system marked incorrect were in fact correct (Xu et al., 2025). LLM judges are flexible but can be swayed by surface cues, so they produce <b>false positives</b>: popular judges accept 35–66.8% of wrong answers that open with “Let’s solve this problem step by step” (Zhao et al., 2025).</p>
@@ -192,7 +211,7 @@
 <!-- ============ 03 CHANNEL ============ -->
 <section class="block" id="channel">
   <div class="wrap">
-    <p class="kicker"><b>03</b> The channel</p>
+    <p class="kicker"><b>04</b> The channel</p>
     <h2>The verifier as a noisy channel</h2>
     <div class="prose">
       <p>The policy \(\pi_\theta(y\mid x)\) should maximize the clean reward \(R^*(x,y)\in\{0,1\}\), but it only sees the verifier’s \(\tilde R\in\{0,1\}\). We model the verifier as a channel that flips the latent reward.</p>
@@ -230,7 +249,7 @@
 <!-- ============ 04 CORRECTIONS ============ -->
 <section class="block" id="corrections">
   <div class="wrap">
-    <p class="kicker"><b>04</b> Two corrections</p>
+    <p class="kicker"><b>05</b> Two corrections</p>
     <h2>Invert the channel, or re-weight the gradient</h2>
     <div class="prose"><p>Both corrections use only the observed \(\tilde R\) and estimated rates. Their expected update is the clean policy gradient \(\nabla_\theta J(\theta)\), exactly or up to a positive scale.</p></div>
     <div class="cols">
@@ -252,6 +271,15 @@
         $$\mathbb E[\Delta\theta]=(1-\rho_0-\rho_1)\,\nabla_\theta J(\theta).$$
         <p>The positive scale \(c\) folds into the learning rate. Weights stay in \([-1,1]\), and \(\rho_0\) is never needed.</p>
       </article>
+    </div>
+
+    <h3>Why uncorrected GRPO stalls</h3>
+    <div class="prose">
+      <p>A group whose answers are all wrong carries no learning signal: with clean rewards every answer in it gets advantage 0. A single false positive changes that. After group z-scoring, the lucky wrong answer gets a large positive advantage, and the update spends effort on a direction that is noise (Appendix L).</p>
+    </div>
+    <div class="panel lab reveal" id="stall-lab">
+      <div class="lab-head"><h4>Lab · one false positive in an all-wrong group</h4><span class="tagline">exact for a group of K = 8; follows the FP rate set above</span></div>
+      <div class="lab-body" id="stall-body"></div>
     </div>
 
     <h3>Where the hook goes in GRPO</h3>
@@ -281,7 +309,7 @@ python -m verl.trainer.main_ppo \
 <!-- ============ 05 BENCH ============ -->
 <section class="block" id="bench">
   <div class="wrap">
-    <p class="kicker"><b>05</b> Estimator bench</p>
+    <p class="kicker"><b>06</b> Estimator bench</p>
     <h2>Watch the estimators converge, or not</h2>
     <div class="prose"><p>This lab samples rewards from the channel in your browser. It shows what each method feeds the gradient, conditional on the truth, and how the running averages behave. Try heavy noise, and try telling the corrections the wrong rates.</p></div>
 
@@ -310,7 +338,7 @@ python -m verl.trainer.main_ppo \
           <div>
             <h4>Coefficient fed to the gradient, by truth</h4>
             <div id="bench-coef"></div>
-            <p class="note">Bars: conditional mean (exact); whiskers: ±1 std of one sample; hollow ring: Monte Carlo mean so far; tick: what the theory targets. The gap between the two rows is the signal the update keeps.</p>
+            <p class="note">Bars: conditional mean (exact); whiskers: ±1 std of one sample; hollow ring: Monte Carlo mean so far; tick: what the theory targets. The gap between the two rows is the signal the update keeps. At \(\rho_0{=}0.1,\rho_1{=}0.2\) these are the moments of Table 16: PGFC moves the weight of truly correct answers from 0.8 to 0 and of wrong ones from +0.1 to −0.7.</p>
           </div>
           <div>
             <h4>Running mean of the reward over samples</h4>
@@ -327,7 +355,7 @@ python -m verl.trainer.main_ppo \
 <!-- ============ 06 APPEALS ============ -->
 <section class="block" id="appeals">
   <div class="wrap">
-    <p class="kicker"><b>06</b> Appeals</p>
+    <p class="kicker"><b>07</b> Appeals</p>
     <h2>Estimating the false-negative rate while training</h2>
     <div class="prose"><p>PGFC needs only \(\rho_1\), and \(\rho_1\) is the rate a cheap second opinion can measure. A fast rule checker stays the primary reward; a small random share of its negatives is appealed to a lightweight LLM verifier (TinyV, 1.5B). Its flips estimate the false negatives.</p></div>
     <div class="flow reveal">
@@ -351,9 +379,9 @@ python -m verl.trainer.main_ppo \
 <!-- ============ 07 RESULTS ============ -->
 <section class="block" id="results">
   <div class="wrap">
-    <p class="kicker"><b>07</b> Results</p>
-    <h2>Every number in the paper, explorable</h2>
-    <div class="prose"><p>Four backbones (Qwen2.5-Math-1.5B, DeepSeek-R1-Distill-Qwen-1.5B, Llama-3.2-3B-Instruct, Qwen2.5-Math-7B) trained with GRPO on DeepScaleR. Six math benchmarks, pass@1 and pass@8 from 16 samples, mean ± std over 5 seeds. Pick a setting; hover a row for all values; click a legend entry to hide a method; switch to the table for exact numbers.</p></div>
+    <p class="kicker"><b>08</b> Results</p>
+    <h2>The paper’s results, explorable</h2>
+    <div class="prose"><p>Backbones trained with GRPO on DeepScaleR: Qwen2.5-Math-1.5B, DeepSeek-R1-Distill-Qwen-1.5B (real verifier noise), Llama-3.2-3B-Instruct and Qwen2.5-Math-7B. Six math benchmarks, pass@1 and pass@8 from 16 samples, mean ± std over 5 seeds. Pick a setting; hover a row for all values; click a legend entry to hide a method; switch to the table for exact numbers.</p></div>
     <div class="panel explorer reveal" id="explorer">
       <div class="ex-controls">
         <div class="grp"><span>Setting</span><div class="seg" id="ex-setting" role="group" aria-label="Setting"></div></div>
@@ -374,11 +402,23 @@ python -m verl.trainer.main_ppo \
 <!-- ============ 08 ROBUSTNESS ============ -->
 <section class="block" id="robustness">
   <div class="wrap">
-    <p class="kicker"><b>08</b> Robustness</p>
-    <h2>Wrong rates, heavier noise, more rollouts</h2>
+    <p class="kicker"><b>09</b> Controls and robustness</p>
+    <h2>It is the correction, and it holds up</h2>
+
+    <h3>Matched controls: the gain is not a change of advantage</h3>
+    <div class="cols" style="align-items:start">
+      <div class="prose"><p>Both corrections pass their coefficient to the surrogate without group standardization. Could that alone explain the gain? Appendix I runs uncorrected estimators with the same constructions under the same noise (Qwen2.5-Math-1.5B, \(\rho_0{=}0.1,\rho_1{=}0.2\), K = 8). Dropping the standard deviation leaves Noise at 20.6; Dr. GRPO reaches 24.8 and a fixed baseline of 0.5 reaches 27.0. PGFC, which differs from that last estimator only in its channel-calibrated baseline \(1-\hat\rho_1\), reaches 33.4.</p></div>
+      <div class="panel fig-card reveal" style="margin:0"><div id="ablation-chart"></div><p class="note" style="margin:8px 0 0">Average pass@1 (%) over six benchmarks, Table 14. Hover a bar for its coefficient.</p></div>
+    </div>
+
+    <h3>An independent grader keeps the ranking</h3>
+    <div class="cols" style="align-items:start">
+      <div class="prose"><p>Are the gains real reasoning, or better agreement with the evaluation parser? Appendix J re-grades the saved generations with an independent verifier (kimi-k3, blinded to the method). It credits extra correct answers in every row, consistent with rule-checker false negatives, and the ranking of methods is unchanged. PGFC’s lead over Noise grows from 11.2 to 13.0 points.</p></div>
+      <div class="panel fig-card reveal" style="margin:0"><div id="regrade-chart"></div><p class="note" style="margin:8px 0 0">Six-benchmark average pass@1, Table 15.</p></div>
+    </div>
 
     <h3>Mis-specified noise rates</h3>
-    <div class="prose"><p>Rewards are corrupted with \(\rho_0{=}0.1,\rho_1{=}0.2\) (Qwen2.5-Math-1.5B), but each correction is fed a deliberately wrong estimate. Backward correction suffers when the rates are overestimated, because the shrinking denominator \(1-\hat\rho_0-\hat\rho_1\) amplifies errors. Forward correction only changes per-sample weights.</p></div>
+    <div class="prose"><p>Rewards are corrupted with \(\rho_0{=}0.1,\rho_1{=}0.2\) (Qwen2.5-Math-1.5B), but each correction is fed a deliberately wrong estimate. Backward correction suffers when the rates are overestimated, because the shrinking denominator \(1-\hat\rho_0-\hat\rho_1\) amplifies errors. Forward correction only changes per-sample weights. A problem-level bootstrap gives 31.6 [28.6, 34.3] for PGFC at the true rates and 20.4 [18.3, 22.6] for Noise; every mis-specified setting lies above the upper end of the Noise interval.</p></div>
     <div class="panel fig-card reveal"><div class="smalls" id="misspec"></div><p class="note" style="margin:12px 0 0">Average pass@1 (%) over six benchmarks. The vertical rule marks the true rate. Same y-scale in all three panels.</p></div>
 
     <h3>Heavier true noise</h3>
@@ -408,7 +448,7 @@ python -m verl.trainer.main_ppo \
 <!-- ============ 09 CITE ============ -->
 <section class="block" id="cite">
   <div class="wrap">
-    <p class="kicker"><b>09</b> Cite</p>
+    <p class="kicker"><b>10</b> Cite</p>
     <h2>BibTeX</h2>
     <div class="panel bib">
       <button class="icon-btn copy" type="button" id="copy-bib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button>
@@ -428,8 +468,8 @@ python -m verl.trainer.main_ppo \
 
 <footer>
   <div class="wrap">
-    <p>Numbers come from the paper (<a href="https://arxiv.org/abs/2510.00915">arXiv 2510.00915v4</a>). Synthetic-noise bars were read from the vector figures of the paper; every other value is copied from its tables. Lab 1 evaluates closed-form expressions; Lab 2 samples the reward channel; neither trains a model.</p>
-    <p>Fonts: Fraunces, IBM Plex Sans and IBM Plex Mono. Math: KaTeX. No trackers.</p>
+    <p>Numbers come from the ICLR 2027 version of the paper (<a href="https://openreview.net/forum?id=zYUaM9Xm0l">OpenReview</a>). Synthetic-noise bars were read from its vector figures; every other value is copied from its tables. The labs evaluate closed-form expressions or sample the reward channel; none of them trains a model.</p>
+    <p>Video narration by Kokoro TTS; music synthesized procedurally. Fonts: Fraunces, IBM Plex Sans and IBM Plex Mono. Math: KaTeX. No trackers.</p>
   </div>
 </footer>
 <div class="tooltip" id="tooltip" role="tooltip"></div>

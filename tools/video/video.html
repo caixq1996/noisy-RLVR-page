@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>noisy-RLVR explainer stage</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..700,0..100;1,9..144,400..700,0..100&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=block" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+<style>
+:root {
+  --paper: #f4f1ea; --surface: #fbf9f4; --surface-2: #efebe2; --ink: #1b1a17; --ink-2: #4f4b44; --ink-3: #6f6a61;
+  --rule: #dcd5c7; --grid: #e7e1d5; --axis: #b9b2a3; --accent: #3b6fd8; --accent-soft: #e3eaf8; --warn-soft: #fbe6dd; --ok-soft: #dff1ea;
+  --s-base: #bdb7ab; --s-oracle: #5d5850; --s-rule: #8f897e; --s-noise: #e4572e; --s-pgbc: #0a9a7c; --s-pgfc: #3b6fd8;
+  --s-judge: #d99a00; --s-appeals: #c2408a; --flip: #e4572e;
+  --display: "Fraunces", Georgia, serif; --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; color: var(--ink); font-family: var(--sans);
+  background-image: radial-gradient(rgba(27,26,23,.07) 1.3px, transparent 1.6px); background-size: 24px 24px; }
+.brand { position: absolute; left: 72px; top: 44px; display: flex; align-items: center; gap: 14px; font: 600 20px var(--mono); }
+.brand svg { width: 40px; height: 40px; }
+.brand span.m { color: var(--ink-3); font-weight: 500; }
+.chap { position: absolute; right: 72px; top: 52px; font: 500 18px var(--mono); color: var(--ink-3); letter-spacing: .08em; text-transform: uppercase; }
+.chap b { color: var(--accent); }
+.prog { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--rule); }
+.prog i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); }
+.prog s { position: absolute; top: -4px; width: 2px; height: 14px; background: var(--axis); }
+.scene { position: absolute; inset: 0; opacity: 0; }
+.kick { position: absolute; left: 140px; top: 150px; font: 500 22px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); display: flex; gap: 16px; align-items: center; }
+.kick b { color: var(--accent); }
+.kick::after { content: ""; width: 72px; height: 2px; background: var(--axis); }
+h2 { position: absolute; left: 140px; top: 196px; margin: 0; font: 600 72px/1.05 var(--display); font-variation-settings: "opsz" 144, "SOFT" 30; letter-spacing: -.02em; max-width: 1500px; }
+.card { position: absolute; background: var(--surface); border: 2px solid var(--rule); border-radius: 10px; box-shadow: 0 2px 0 rgba(27,26,23,.04), 0 18px 40px -22px rgba(27,26,23,.35); }
+.mono { font-family: var(--mono); }
+.tag { display: inline-block; font: 600 18px var(--mono); letter-spacing: .08em; padding: 7px 12px; border-radius: 4px; color: #fff; }
+.pill { display: inline-flex; align-items: center; gap: 10px; font: 500 24px var(--mono); padding: 12px 20px; border-radius: 999px; background: var(--ok-soft); color: var(--ink); }
+.big { font: 600 120px/1 var(--display); font-variation-settings: "opsz" 144; letter-spacing: -.02em; }
+.lbl { font: 500 24px var(--sans); color: var(--ink-2); }
+svg text { font-family: var(--sans); }
+.katex { font-size: 1.15em; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="brand"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#1b1a17"/><circle cx="9" cy="16" r="5" fill="#f4f1ea"/><rect x="15" y="5" width="2" height="22" rx="1" fill="#f4f1ea" opacity=".55"/><circle cx="24" cy="16" r="4.2" fill="none" stroke="#f06a43" stroke-width="2.4"/></svg>noisy-RLVR <span class="m">· ICLR 2027</span></div>
+  <div class="chap" id="chap"></div>
+  <div id="scenes"></div>
+  <div class="prog" id="prog"><i></i></div>
+</div>
+<script>
+// ---------------- helpers ----------------
+const NS = "http://www.w3.org/2000/svg";
+const $ = (html) => { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstElementChild; };
+const S = (tag, attrs = {}, parent) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") n.textContent = v; else n.setAttribute(k, v); } if (parent) parent.appendChild(n); return n; };
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const P = (t, a, d = 0.6) => ease((t - a) / d);
+const lerp = (a, b, x) => a + (b - a) * x;
+const tex = (s, display) => katex.renderToString(s, { throwOnError: false, displayMode: !!display });
+const show = (el, p, dy = 24) => { el.style.opacity = p; el.style.transform = `translateY(${(1 - p) * dy}px)`; };
+function hash(i) { let t = (i + 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+const fmt = (v, d = 1) => v.toFixed(d).replace("-", "\u2212");
+const OK = (col = "currentColor", sz = 26) => `<svg viewBox="0 0 16 16" width="${sz}" height="${sz}" style="vertical-align:-4px"><path d="M3 8.5l3 3 7-7" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const NO = (col = "currentColor", sz = 26) => `<svg viewBox="0 0 16 16" width="${sz}" height="${sz}" style="vertical-align:-4px"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+
+// token stream (deterministic in t) drawn into an SVG group
+function streamBand(svg, w, h, opts = {}) {
+  const g = S("g", {}, svg);
+  const lanes = opts.lanes || 3, R = opts.r || 15, gate = w * (opts.gate || 0.5), speed = opts.speed || 120, rho0 = 0.1, rho1 = 0.2;
+  const ly = (l) => h * (0.22 + 0.28 * l);
+  for (let l = 0; l < lanes; l++) S("line", { x1: 0, x2: w, y1: ly(l), y2: ly(l), stroke: "#dcd5c7", "stroke-width": 2 }, g);
+  const toks = S("g", {}, g);
+  const gw = 70;
+  const gateG = S("g", {}, g);
+  S("rect", { x: gate - gw / 2, y: 6, width: gw, height: h - 12, rx: 10, fill: "#efebe2", stroke: "#b9b2a3", "stroke-width": 2 }, gateG);
+  for (let y = 22; y < h - 16; y += 13) S("line", { x1: gate - gw / 2 + 12, x2: gate + gw / 2 - 12, y1: y, y2: y, stroke: "#b9b2a3", "stroke-width": 1.5 }, gateG);
+  const tl = S("text", { x: gate, y: h / 2, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-size": 18, "font-weight": 600, fill: "#1b1a17", transform: `rotate(-90 ${gate} ${h / 2})`, "dominant-baseline": "middle" }, gateG);
+  tl.textContent = "VERIFIER";
+  const spacing = 64, period = spacing * Math.ceil((w + 200) / spacing);
+  return (t) => {
+    toks.innerHTML = "";
+    for (let l = 0; l < lanes; l++) {
+      for (let k = 0; k < period / spacing; k++) {
+        const id = l * 1000 + k;
+        const jitter = hash(id * 7) * 26;
+        let x = ((k * spacing + jitter + speed * t + l * 23) % period) - 100;
+        const cycle = Math.floor((k * spacing + jitter + speed * t + l * 23) / period);
+        const uid = id + cycle * 100000;
+        const truth = hash(uid) < 0.5 ? 1 : 0;
+        const flip = x >= gate && (truth ? hash(uid * 3 + 1) < rho1 : hash(uid * 3 + 2) < rho0);
+        const v = flip ? 1 - truth : truth;
+        if (x > gate - gw / 2 - R && x < gate + gw / 2 + R) continue;
+        const y = ly(l);
+        if (flip) {
+          S("circle", { cx: x, cy: y, r: R + 6, fill: "none", stroke: "#e4572e", "stroke-width": 2.5 }, toks);
+          S("circle", { cx: x, cy: y, r: R, fill: v ? "#e4572e" : "#fbf9f4", stroke: "#e4572e", "stroke-width": 2.5 }, toks);
+        } else S("circle", { cx: x, cy: y, r: R, fill: v ? "#1b1a17" : "#fbf9f4", stroke: "#1b1a17", "stroke-width": 2.5 }, toks);
+        const tx = S("text", { x, y: y + 6.5, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-weight": 600, "font-size": 17, fill: v ? "#fbf9f4" : (flip ? "#e4572e" : "#1b1a17") }, toks);
+        tx.textContent = v;
+      }
+    }
+  };
+}
+
+// ---------------- scenes ----------------
+const SCENES = {};
+
+SCENES.title = {
+  build(root) {
+    root.innerHTML = `
+      <div style="position:absolute;left:140px;top:170px"><span class="tag" style="background:#fbf9f4;color:var(--accent);border:2.5px solid var(--accent);font-size:22px">● ICLR 2027</span></div>
+      <div id="tt" style="position:absolute;left:140px;top:250px;width:1560px;font:600 92px/1.02 var(--display);font-variation-settings:'opsz' 144,'SOFT' 50;letter-spacing:-.025em">Reinforcement Learning with <i style="font-weight:500">Verifiable</i> yet <span style="text-decoration:underline wavy var(--flip);text-decoration-thickness:4px;text-underline-offset:14px;text-decoration-skip-ink:none">Noisy</span> Rewards under Imperfect Verifiers</div>
+      <div id="ta" style="position:absolute;left:140px;top:500px;font:400 30px var(--sans);color:var(--ink-2)">Xin-Qiang Cai · Wei Wang · Feng Liu · Tongliang Liu · Gang Niu · Masashi Sugiyama</div>
+      <div id="tf" style="position:absolute;left:140px;top:552px;font:400 22px var(--sans);color:var(--ink-3)">RIKEN AIP · The University of Tokyo · The University of Melbourne · The University of Sydney</div>`;
+    const svg = S("svg", { width: 1920, height: 240, style: "position:absolute;left:0;top:680px" }, root);
+    this.band = streamBand(svg, 1920, 240, { speed: 110 });
+    this.svg = svg; this.el = ["#tt", "#ta", "#tf"].map((q) => root.querySelector(q));
+  },
+  update(t) { show(this.el[0], P(t, 0.1, 0.9)); show(this.el[1], P(t, 0.5, 0.8)); show(this.el[2], P(t, 0.7, 0.8)); this.svg.style.opacity = P(t, 0.8, 1); this.band(t); },
+};
+
+SCENES.rlvr = {
+  build(root, L) {
+    root.innerHTML = `<div class="kick"><b>01</b> RLVR and its verifier</div><h2>Rewards are only as good as the verifier</h2>
+      <div class="card" id="q" style="left:140px;top:330px;width:560px;padding:28px 32px">
+        <div class="mono" style="font-size:18px;color:var(--ink-3);letter-spacing:.08em">QUESTION</div>
+        <div style="font:400 30px/1.4 var(--sans);margin-top:10px">Two fair dice are rolled once. What is the probability that the sum is divisible by 3?</div>
+        <div class="mono" style="font-size:20px;color:var(--ink-3);margin-top:14px">reference answer: ${tex("\\tfrac13")}</div>
+      </div>`;
+    const rows = [
+      { txt: `… Pr ${tex("=\\tfrac{1}{3}")} &nbsp;→ ${tex("\\boxed{\\tfrac13}")}`, truth: 1, out: 1, tag: null },
+      { txt: `… Pr ${tex("=\\tfrac{12}{36}")} &nbsp;→ ${tex("\\boxed{\\tfrac{12}{36}}")}`, truth: 1, out: 0, tag: "FALSE NEGATIVE" },
+      { txt: `<i>Let’s solve it step by step</i> … ${tex("\\boxed{\\tfrac{11}{36}}")}`, truth: 0, out: 1, tag: "FALSE POSITIVE" },
+    ];
+    this.rows = rows.map((r, i) => {
+      const y = 330 + i * 150;
+      const card = $(`<div class="card" style="left:800px;top:${y}px;width:560px;height:118px;padding:0 26px;display:flex;align-items:center;gap:18px">
+        <span style="width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font:600 18px var(--mono);border:2.5px solid var(--ink);${r.truth ? "background:var(--ink);color:#fbf9f4" : ""}">${r.truth ? OK("#fbf9f4", 20) : NO("#1b1a17", 20)}</span>
+        <span style="font:400 27px var(--sans)">${r.txt}</span></div>`);
+      root.appendChild(card);
+      const out = $(`<div style="position:absolute;left:1560px;top:${y + 21}px;display:flex;align-items:center;gap:20px">
+        <span class="o" style="width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font:600 34px var(--mono);border:3px solid var(--ink)">${r.out}</span>
+        ${r.tag ? `<span class="tag" style="background:var(--flip)">${r.tag}</span>` : `<span class="mono" style="font-size:22px;color:var(--ink-3)">reward</span>`}</div>`);
+      root.appendChild(out);
+      const o = out.querySelector(".o");
+      if (r.out) { o.style.background = r.tag ? "var(--flip)" : "var(--ink)"; o.style.borderColor = r.tag ? "var(--flip)" : "var(--ink)"; o.style.color = "#fbf9f4"; }
+      else if (r.tag) { o.style.borderColor = "var(--flip)"; o.style.color = "var(--flip)"; }
+      return { card, out };
+    });
+    const g = $(`<div style="position:absolute;left:1410px;top:320px;width:100px;height:450px;border-radius:14px;background:var(--surface-2);border:2px solid var(--axis);display:grid;place-items:center">
+      <span style="transform:rotate(-90deg);font:600 24px var(--mono);letter-spacing:.1em">VERIFIER</span></div>`);
+    root.appendChild(g); this.gate = g;
+    this.q = root.querySelector("#q"); this.L = L;
+  },
+  update(t) {
+    const L = this.L;
+    show(this.q, P(t, 0.2));
+    this.rows.forEach((r, i) => show(r.card, P(t, L[1] + 0.2 + i * 0.35)));
+    show(this.gate, P(t, L[1] + 1.2), 0);
+    show(this.rows[0].out, P(t, L[1] + 3.0), 0);
+    show(this.rows[1].out, P(t, L[2] + 3.2), 0);
+    show(this.rows[2].out, P(t, L[2] + 7.5), 0);
+  },
+};
+
+SCENES.errors = {
+  build(root, L) {
+    root.innerHTML = `<div class="kick"><b>02</b> Two kinds of error</div><h2>Rejecting the right, accepting the wrong</h2>`;
+    const mk = (x, head, color, body) => { const c = $(`<div class="card" style="left:${x}px;top:340px;width:780px;height:560px;padding:34px 40px">
+      <span class="tag" style="background:${color};${color.includes("judge") ? "color:#1b1a17" : ""}">${head}</span>${body}</div>`); root.appendChild(c); return c; };
+    this.a = mk(140, "RULE-BASED CHECKER · FALSE NEGATIVE", "var(--s-noise)", `
+      <div style="font:400 28px/1.5 var(--sans);margin-top:26px">Truth ${tex("\\tfrac{448}{15625}")} &nbsp; model: ${tex("\\boxed{0.028672}")}</div>
+      <div class="mono" style="font-size:24px;margin-top:8px">exact match: <b style="color:var(--flip)">${NO("var(--flip)")} reject</b> &nbsp;(same number)</div>
+      <div class="lbl" style="margin-top:46px">misses on 500 MATH-500 items</div>
+      <div id="barA" style="margin-top:14px;display:flex;align-items:center;gap:18px"><i style="display:block;height:30px;background:var(--s-noise);border-radius:0 5px 5px 0"></i><span class="mono" style="font-size:28px;font-weight:600">52 FN · 0 FP</span></div>`);
+    this.b = mk(1000, "LLM JUDGE · FALSE POSITIVE", "var(--s-judge)", `
+      <div class="mono" style="font-size:22px;line-height:1.5;margin-top:26px;background:var(--surface-2);padding:12px 16px;border-radius:6px;color:var(--ink-2)">Compute: 1+2−3−4+… \\boxed{}. \\boxed{}. \\boxed{}. \\boxed{}. …</div>
+      <div class="mono" style="font-size:24px;margin-top:12px">LLM judge: <b style="color:var(--s-pgbc)">${OK("var(--s-pgbc)")} accept</b> &nbsp;(truth −50)</div>
+      <div class="lbl" style="margin-top:30px">errors on the same 500 items</div>
+      <div id="barB1" style="margin-top:14px;display:flex;align-items:center;gap:18px"><i style="display:block;height:30px;background:var(--s-noise);border-radius:0 5px 5px 0"></i><span class="mono" style="font-size:28px;font-weight:600">81 FN</span></div>
+      <div id="barB2" style="margin-top:12px;display:flex;align-items:center;gap:18px"><i style="display:block;height:30px;background:var(--s-judge);border-radius:0 5px 5px 0"></i><span class="mono" style="font-size:28px;font-weight:600">168 FP</span></div>`);
+    this.bars = [[root.querySelector("#barA i"), 52], [root.querySelector("#barB1 i"), 81], [root.querySelector("#barB2 i"), 168]];
+    this.L = L;
+  },
+  update(t) {
+    const L = this.L;
+    show(this.a, P(t, L[1] - 0.3)); show(this.b, P(t, L[2] - 0.3));
+    this.bars[0][0].style.width = 2.6 * 52 * P(t, L[1] + 3.5, 1.2) + "px";
+    this.bars[1][0].style.width = 2.6 * 81 * P(t, L[2] + 4.0, 1.2) + "px";
+    this.bars[2][0].style.width = 2.6 * 168 * P(t, L[2] + 5.0, 1.4) + "px";
+  },
+};
+
+SCENES.channel = {
+  build(root, L) {
+    root.innerHTML = `<div class="kick"><b>03</b> The model</div><h2>The verifier as a noisy channel</h2>`;
+    const svg = S("svg", { width: 900, height: 600, style: "position:absolute;left:120px;top:330px" }, root);
+    const node = (x, y, label, fill) => { const g = S("g", {}, svg); S("circle", { cx: x, cy: y, r: 46, fill: fill ? "#1b1a17" : "#fbf9f4", stroke: "#1b1a17", "stroke-width": 3.5 }, g);
+      S("text", { x, y: y + 13, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-weight": 600, "font-size": 36, fill: fill ? "#fbf9f4" : "#1b1a17", text: label }, g); return g; };
+    S("text", { x: 120, y: 60, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-size": 24, fill: "#6f6a61", text: "TRUTH R*" }, svg);
+    S("text", { x: 740, y: 60, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-size": 24, fill: "#6f6a61", text: "VERIFIER" }, svg);
+    this.arrows = [];
+    const arrow = (x1, y1, x2, y2, col, w) => { const p = S("path", { d: `M${x1},${y1} L${x2},${y2}`, stroke: col, "stroke-width": w, fill: "none", "stroke-linecap": "round" }, svg); const len = Math.hypot(x2 - x1, y2 - y1); p.style.strokeDasharray = len; this.arrows.push([p, len]); return p; };
+    arrow(175, 170, 685, 170, "#1b1a17", 5); arrow(175, 430, 685, 430, "#1b1a17", 5);
+    arrow(170, 200, 690, 400, "#e4572e", 5); arrow(170, 400, 690, 200, "#e4572e", 5);
+    node(120, 170, "1", true); node(120, 430, "0", false); node(740, 170, "1", true); node(740, 430, "0", false);
+    S("text", { x: 120, y: 520, "text-anchor": "middle", "font-size": 24, fill: "#4f4b44", text: "correct / wrong" }, svg);
+    S("text", { x: 740, y: 520, "text-anchor": "middle", "font-size": 24, fill: "#4f4b44", text: "accept / reject" }, svg);
+    const lab = (x, y, html, col) => { const d = $(`<div style="position:absolute;left:${x}px;top:${y}px;font:500 30px var(--sans);color:${col};background:var(--paper);padding:2px 8px">${html}</div>`); root.appendChild(d); return d; };
+    this.labs = [lab(470, 448, `${tex("1-\\rho_1")}`, "var(--ink)"), lab(470, 774, `${tex("1-\\rho_0")}`, "var(--ink)"),
+                 lab(318, 562, `${tex("\\rho_1")} <span class="mono" style="font-size:22px">false negative</span>`, "var(--flip)"),
+                 lab(318, 650, `${tex("\\rho_0")} <span class="mono" style="font-size:22px">false positive</span>`, "var(--flip)")];
+    // squeeze
+    const sq = $(`<div class="card" style="left:1080px;top:340px;width:700px;height:540px;padding:34px 40px">
+      <div class="mono" style="font-size:20px;color:var(--ink-3);letter-spacing:.06em">ON AVERAGE (PROPOSITION 3.2)</div>
+      <div style="font-size:34px;margin-top:16px">${tex("\\mathbb E[\\tilde R\\mid R^*]=c\\,R^*+\\rho_0", true)}</div>
+      <div style="font-size:30px;margin-top:-6px">${tex("c=1-\\rho_0-\\rho_1", true)}</div></div>`);
+    root.appendChild(sq);
+    const s2 = S("svg", { width: 620, height: 190, style: "position:absolute;left:40px;top:300px" }, sq);
+    const X = (v) => 90 + v * 500;
+    S("text", { x: 0, y: 46, "font-family": "IBM Plex Mono", "font-size": 20, fill: "#4f4b44", text: "clean" }, s2);
+    S("text", { x: 0, y: 156, "font-family": "IBM Plex Mono", "font-size": 20, fill: "#4f4b44", text: "seen" }, s2);
+    this.poly = S("polygon", { points: "", fill: "#e3eaf8" }, s2);
+    S("line", { x1: X(0), x2: X(1), y1: 40, y2: 40, stroke: "#1b1a17", "stroke-width": 6, "stroke-linecap": "round" }, s2);
+    this.seen = S("line", { x1: X(0), x2: X(1), y1: 150, y2: 150, stroke: "#e4572e", "stroke-width": 6, "stroke-linecap": "round" }, s2);
+    ["0", "1"].forEach((v, i) => S("text", { x: X(i), y: 18, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-size": 18, fill: "#6f6a61", text: v }, s2));
+    this.sqlab = S("text", { x: 590, y: 186, "text-anchor": "end", "font-family": "IBM Plex Mono", "font-size": 19, fill: "#6f6a61", text: "" }, s2);
+    this.X = X; this.sq = sq; this.svg = svg; this.L = L;
+  },
+  update(t) {
+    const L = this.L;
+    show(this.svg, P(t, 0.2), 0);
+    this.arrows.forEach(([p, len], i) => { const pr = P(t, (i < 2 ? L[1] + 0.3 : (i === 2 ? L[1] + 5.6 : L[1] + 1.4)), 1.0); p.style.strokeDashoffset = len * (1 - pr); });
+    show(this.labs[0], P(t, L[1] + 0.6), 0); show(this.labs[1], P(t, L[1] + 0.6), 0);
+    show(this.labs[3], P(t, L[1] + 1.6), 0); show(this.labs[2], P(t, L[1] + 6.0), 0);
+    show(this.sq, P(t, L[2] - 0.2));
+    const k = P(t, L[2] + 2.0, 2.0), r0 = 0.1 * k, r1 = 0.2 * k, X = this.X;
+    this.poly.setAttribute("points", `${X(0)},40 ${X(1)},40 ${X(1 - r1)},150 ${X(r0)},150`);
+    this.seen.setAttribute("x1", X(r0)); this.seen.setAttribute("x2", X(1 - r1));
+    this.sqlab.textContent = `\u03c1\u2080=${(r0).toFixed(2)}, \u03c1\u2081=${(r1).toFixed(2)} \u2192 band width c=${(1 - r0 - r1).toFixed(2)}`;
+  },
+};
+
+SCENES.stall = {
+  build(root, L) {
+    root.innerHTML = `<div class="kick"><b>04</b> Why GRPO stalls</div><h2>One lucky wrong answer gets the credit</h2>
+      <div id="glab" class="lbl" style="position:absolute;left:140px;top:340px">a group of 8 answers, <b>all wrong</b>; GRPO advantage below each</div>`;
+    const svg = S("svg", { width: 1100, height: 420, style: "position:absolute;left:120px;top:400px" }, root);
+    this.dots = [];
+    for (let i = 0; i < 8; i++) {
+      const x = 80 + i * 130, g = S("g", {}, svg);
+      const c = S("circle", { cx: x, cy: 70, r: 44, fill: "#fbf9f4", stroke: "#1b1a17", "stroke-width": 4 }, g);
+      const ring = S("circle", { cx: x, cy: 70, r: 54, fill: "none", stroke: "#e4572e", "stroke-width": 3.5, opacity: 0 }, g);
+      const tx = S("text", { x, y: 83, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-weight": 600, "font-size": 36, fill: "#1b1a17", text: "0" }, g);
+      const bar = S("rect", { x: x - 22, y: 250, width: 44, height: 0, rx: 4, fill: "#8f897e" }, g);
+      const av = S("text", { x, y: 380, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-weight": 600, "font-size": 26, fill: "#4f4b44", text: "0" }, g);
+      this.dots.push({ c, ring, tx, bar, av });
+    }
+    S("line", { x1: 20, x2: 1060, y1: 250, y2: 250, stroke: "#b9b2a3", "stroke-width": 2 }, svg);
+    this.s1 = $(`<div class="card" style="left:1300px;top:370px;width:480px;padding:30px 34px"><div class="big" style="font-size:104px">57%</div>
+      <div class="lbl" style="margin-top:12px">of all-wrong groups contain a false positive at ${tex("\\rho_0=0.1")} (${tex("1-0.9^8")})</div></div>`);
+    this.s2 = $(`<div class="card" style="left:1300px;top:640px;width:480px;padding:30px 34px"><div class="big" style="font-size:104px;color:var(--flip)">25.3%</div>
+      <div class="lbl" style="margin-top:12px">of uncorrected GRPO’s update energy comes from these groups. Pass@1: <b class="mono">20.4</b> vs base <b class="mono">20.3</b></div></div>`);
+    root.appendChild(this.s1); root.appendChild(this.s2);
+    this.svg = svg; this.glab = root.querySelector("#glab"); this.L = L;
+  },
+  update(t) {
+    const L = this.L;
+    show(this.glab, P(t, 0.3)); show(this.svg, P(t, 0.3), 0);
+    const flip = P(t, L[1] + 3.2, 0.5), adv = P(t, L[1] + 9.0, 1.2);
+    const zFP = 0.875 * Math.sqrt(8), zR = -0.125 * Math.sqrt(8);
+    this.dots.forEach((d, i) => {
+      const fp = i === 5;
+      if (fp) { d.c.setAttribute("fill", flip > 0.5 ? "#e4572e" : "#fbf9f4"); d.c.setAttribute("stroke", flip > 0.5 ? "#e4572e" : "#1b1a17"); d.ring.setAttribute("opacity", flip); d.tx.textContent = flip > 0.5 ? "1" : "0"; d.tx.setAttribute("fill", flip > 0.5 ? "#fbf9f4" : "#1b1a17"); }
+      const v = fp ? zFP * adv : zR * adv, hpx = Math.abs(v) * 62;
+      d.bar.setAttribute("height", hpx); d.bar.setAttribute("y", v >= 0 ? 250 - hpx : 250); d.bar.setAttribute("fill", fp ? "#e4572e" : "#8f897e");
+      d.av.textContent = adv < 0.02 ? "0" : (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(2);
+      d.av.setAttribute("fill", fp && adv > 0.02 ? "#e4572e" : "#4f4b44");
+    });
+    show(this.s1, P(t, L[1] + 3.8)); show(this.s2, P(t, L[2] + 0.4));
+  },
+};
+
+SCENES.pgbc = {
+  build(root, L) {
+    root.innerHTML = `<div class="kick"><b>05</b> Backward correction · PGBC</div><h2>Invert the channel</h2>
+      <div class="card" id="f" style="left:140px;top:340px;width:760px;height:500px;padding:40px 44px">
+        <div style="font-size:44px">${tex("\\widehat R=\\frac{\\tilde R-\\rho_0}{1-\\rho_0-\\rho_1}", true)}</div>
+        <div style="font-size:34px;margin-top:10px">${tex("\\mathbb E[\\widehat R\\mid R^*]=R^*", true)}</div>
+        <div style="display:flex;gap:14px;margin-top:30px;flex-wrap:wrap"><span class="pill">unbiased reward</span><span class="pill" style="background:var(--warn-soft)">needs ${tex("\\rho_0")} and ${tex("\\rho_1")}</span></div>
+      </div>`;
+    const card = $(`<div class="card" style="left:980px;top:340px;width:800px;height:500px;padding:34px 40px"><div class="mono" style="font-size:20px;color:var(--ink-3);letter-spacing:.06em">VALUES OF ${tex("\\widehat R")} WHEN THE VERIFIER SAYS 0 OR 1</div></div>`);
+    root.appendChild(card);
+    const svg = S("svg", { width: 720, height: 360, style: "position:absolute;left:40px;top:110px" }, card);
+    const X = (v) => 130 + (v + 1) * 90;
+    for (let v = -1; v <= 5; v++) { S("line", { x1: X(v), x2: X(v), y1: 120, y2: 220, stroke: v === 0 ? "#b9b2a3" : "#e7e1d5", "stroke-width": 2 }, svg); S("text", { x: X(v), y: 250, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-size": 20, fill: "#6f6a61", text: v }, svg); }
+    this.seg = S("line", { y1: 170, y2: 170, stroke: "#0a9a7c", "stroke-width": 8, opacity: 0.3, "stroke-linecap": "round" }, svg);
+    this.d0 = S("circle", { cy: 170, r: 16, fill: "#0a9a7c" }, svg); this.d1 = S("circle", { cy: 170, r: 16, fill: "#0a9a7c" }, svg);
+    this.t0 = S("text", { y: 130, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-size": 24, "font-weight": 600, fill: "#1b1a17" }, svg);
+    this.t1 = S("text", { y: 130, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-size": 24, "font-weight": 600, fill: "#1b1a17" }, svg);
+    this.cl = S("text", { x: 0, y: 320, "font-family": "IBM Plex Mono", "font-size": 26, fill: "#4f4b44" }, svg);
+    this.X = X; this.f = root.querySelector("#f"); this.card = card; this.L = L;
+  },
+  update(t) {
+    const L = this.L;
+    show(this.f, P(t, 0.2)); show(this.card, P(t, L[1] - 0.3));
+    const k = P(t, L[1] + 3.0, 3.2);
+    const r0 = 0.1, r1 = lerp(0.2, 0.7, k), c = 1 - r0 - r1, v0 = -r0 / c, v1 = (1 - r0) / c, X = this.X;
+    this.d0.setAttribute("cx", X(v0)); this.d1.setAttribute("cx", X(Math.min(5, v1)));
+    this.seg.setAttribute("x1", X(v0)); this.seg.setAttribute("x2", X(Math.min(5, v1)));
+    this.t0.setAttribute("x", X(v0)); this.t0.textContent = fmt(v0, 2);
+    this.t1.setAttribute("x", X(Math.min(5, v1))); this.t1.textContent = fmt(v1, 2);
+    this.cl.textContent = `c = ${c.toFixed(2)}   spread \u00d7${(1 / c).toFixed(1)} vs the raw reward`;
+  },
+};
+
+SCENES.pgfc = {
+  build(root, L) {
+    root.innerHTML = `<div class="kick"><b>06</b> Forward correction · PGFC</div><h2>Re-weight the gradient instead</h2>
+      <div class="card" id="f" style="left:140px;top:340px;width:760px;height:540px;padding:40px 44px">
+        <div style="font-size:40px">${tex("w_{\\tilde R}=\\begin{cases}\\rho_1-1,&\\tilde R=0\\\\ \\rho_1,&\\tilde R=1\\end{cases}", true)}</div>
+        <div id="e" style="font-size:32px;margin-top:6px">${tex("\\mathbb E[\\Delta\\theta]=c\\,\\nabla_\\theta J(\\theta)", true)}</div>
+        <div id="pl" style="display:flex;gap:14px;margin-top:22px;flex-wrap:wrap"><span class="pill">needs only ${tex("\\rho_1")}</span><span class="pill">weights in [−1, 1]</span><span class="pill">no division</span></div>
+      </div>`;
+    const card = $(`<div class="card" style="left:980px;top:340px;width:800px;height:540px;padding:34px 40px"><div class="mono" style="font-size:20px;color:var(--ink-3);letter-spacing:.06em">AT ${tex("\\rho_0=0.1,\\ \\rho_1=0.2")}</div></div>`);
+    root.appendChild(card);
+    const svg = S("svg", { width: 720, height: 440, style: "position:absolute;left:40px;top:80px" }, card);
+    const base = 210;
+    S("line", { x1: 20, x2: 700, y1: base, y2: base, stroke: "#b9b2a3", "stroke-width": 2 }, svg);
+    const bar = (x, v, col, label) => { const r = S("rect", { x: x - 40, width: 80, rx: 6, fill: col }, svg); const tx = S("text", { x, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-size": 26, "font-weight": 600, fill: "#1b1a17" }, svg);
+      S("text", { x, y: 430, "text-anchor": "middle", "font-size": 22, fill: "#4f4b44", text: label }, svg); return { r, tx, v }; };
+    this.b = [bar(110, -0.8, "#3b6fd8", "verifier says 0"), bar(270, 0.2, "#3b6fd8", "verifier says 1"),
+              bar(470, 0.0, "#0a9a7c", "truly correct"), bar(630, -0.7, "#e4572e", "truly wrong")];
+    this.e1 = S("text", { x: 470, y: 160, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-size": 19, fill: "#4f4b44", text: "cancels" }, svg); this.e1.setAttribute("fill", "#0a9a7c"); this.e1.setAttribute("font-weight", 600); this.e1.setAttribute("font-size", 25);
+    this.e0 = S("text", { x: 630, y: 160, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-size": 19, fill: "#4f4b44", text: "= \u2212c" }, svg); this.e0.setAttribute("fill", "#e4572e"); this.e0.setAttribute("font-weight", 600); this.e0.setAttribute("font-size", 25);
+    S("text", { x: 190, y: 40, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-size": 20, fill: "#6f6a61", text: "WEIGHT" }, svg);
+    this.eh = S("text", { x: 550, y: 40, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-size": 20, fill: "#6f6a61", text: "MEAN WEIGHT GIVEN THE TRUTH" }, svg);
+    this.scale = 165; this.base = base;
+    this.f = root.querySelector("#f"); this.e = root.querySelector("#e"); this.pl = root.querySelector("#pl"); this.card = card; this.L = L;
+  },
+  update(t) {
+    const L = this.L;
+    show(this.f, P(t, 0.2)); show(this.e, P(t, L[2] + 5.0), 12); show(this.pl, P(t, L[3] + 0.2), 12);
+    show(this.card, P(t, L[1] - 0.3));
+    const ks = [P(t, L[1] + 0.8), P(t, L[1] + 2.6), P(t, L[2] + 1.5, 1.2), P(t, L[2] + 3.0, 1.2)];
+    this.b.forEach((b, i) => {
+      const h = Math.abs(b.v) * this.scale * ks[i];
+      b.r.setAttribute("height", Math.max(i === 2 ? 4 * ks[i] : 0, h)); b.r.setAttribute("y", b.v >= 0 ? this.base - Math.max(i === 2 ? 4 * ks[i] : 0, h) : this.base);
+      b.tx.textContent = ks[i] > 0.05 ? fmt(b.v, 1) : ""; b.tx.setAttribute("y", b.v >= 0 ? this.base - h - 14 : this.base + h + 32);
+      b.r.style.opacity = ks[i] > 0.01 ? 1 : 0;
+    });
+    this.e1.style.opacity = ks[2]; this.e0.style.opacity = ks[3]; this.eh.style.opacity = ks[2];
+  },
+};
+
+SCENES.appeals = {
+  build(root, L) {
+    root.innerHTML = `<div class="kick"><b>07</b> Appeals</div><h2>Estimate ${tex("\\rho_1")} while training</h2>`;
+    const steps = [["1", "Roll out", "sample a group per prompt"], ["2", "Rule check", "fast primary reward"], ["3", "Appeal", "random share q of the negatives"], ["4", "TinyV", "1.5B LLM verifier flips the false negatives"], ["5", "PGFC", "EMA estimate of ρ₁ drives the correction"]];
+    this.steps = steps.map((s, i) => { const d = $(`<div class="card" style="left:${140 + i * 336}px;top:350px;width:300px;height:220px;padding:24px 26px">
+      <div class="mono" style="font-size:20px;color:var(--accent);font-weight:600">${s[0]}</div><div style="font:600 34px var(--display);margin:8px 0">${s[1]}</div><div style="font-size:22px;color:var(--ink-2);line-height:1.35">${s[2]}</div></div>`); root.appendChild(d); return d; });
+    this.arrows = [0, 1, 2, 3].map((i) => { const a = $(`<div style="position:absolute;left:${140 + i * 336 + 302}px;top:440px;font:500 30px var(--mono);color:var(--ink-3)">→</div>`); root.appendChild(a); return a; });
+    this.stat = $(`<div style="position:absolute;left:140px;top:650px;display:flex;gap:80px;align-items:flex-end">
+      <div><div class="big">9.3%</div><div class="lbl" style="margin-top:10px">of rollouts appealed</div></div>
+      <div><div class="big" style="font-size:80px">8,255</div><div class="lbl" style="margin-top:10px">TinyV calls during training</div></div>
+      <div><div class="big" style="font-size:80px;color:var(--s-pgfc)">33.7 <span style="font-size:44px;color:var(--ink-3)">vs 31.6</span></div><div class="lbl" style="margin-top:10px">avg pass@1, Appeals+PGFC vs rule reward (Qwen2.5-Math-1.5B)</div></div></div>`);
+    root.appendChild(this.stat); this.L = L;
+  },
+  update(t) {
+    const L = this.L;
+    this.steps.forEach((s, i) => show(s, P(t, 0.3 + i * 1.3)));
+    this.arrows.forEach((a, i) => show(a, P(t, 0.9 + i * 1.3), 0));
+    show(this.stat, P(t, L[1] - 0.2));
+  },
+};
+
+function dotRow(svg, y, label, X, opts = {}) {
+  S("text", { x: 0, y: y + 9, "font-size": 28, fill: "#4f4b44", text: label, "font-weight": opts.bold ? 600 : 400 }, svg);
+  S("line", { x1: X(0), x2: X(opts.max || 60), y1: y, y2: y, stroke: "#dcd5c7", "stroke-width": 2 }, svg);
+}
+
+SCENES.results = {
+  build(root, L) {
+    root.innerHTML = `<div class="kick"><b>08</b> Results</div><h2>Back to the clean-reward level</h2>`;
+    const c1 = $(`<div class="card" style="left:140px;top:330px;width:800px;height:560px;padding:30px 36px"><div class="mono" style="font-size:20px;color:var(--ink-3);letter-spacing:.05em">SYNTHETIC NOISE ρ₀=0.1, ρ₁=0.2 · QWEN2.5-MATH-1.5B<br>AVERAGE PASS@1 OVER SIX BENCHMARKS</div></div>`);
+    root.appendChild(c1);
+    const s1 = S("svg", { width: 740, height: 440, style: "position:absolute;left:36px;top:110px" }, c1);
+    const X = (v) => 250 + (v - 15) * 22;
+    [15, 20, 25, 30, 35].forEach((v) => { S("line", { x1: X(v), x2: X(v), y1: 10, y2: 380, stroke: "#e7e1d5", "stroke-width": 2 }, s1); S("text", { x: X(v), y: 420, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-size": 20, fill: "#6f6a61", text: v }, s1); });
+    const rows = [["Base (no RL)", 20.3, "#bdb7ab"], ["Noise (uncorrected)", 19.9, "#e4572e"], ["PGBC", 31.1, "#0a9a7c"], ["PGFC", 31.6, "#3b6fd8"], ["Oracle (clean)", 31.6, "#5d5850", true]];
+    this.r1 = rows.map(([lab, v, col, ring], i) => { const y = 40 + i * 76; const g = S("g", {}, s1);
+      S("text", { x: 0, y: y + 9, "font-size": 26, fill: "#4f4b44", text: lab }, g);
+      S("line", { x1: X(15), x2: X(35), y1: y, y2: y, stroke: "#dcd5c7", "stroke-width": 2 }, g);
+      S("circle", { cx: X(v), cy: y, r: 15, fill: ring ? "#fbf9f4" : col, stroke: ring ? col : "#fbf9f4", "stroke-width": ring ? 5 : 3 }, g);
+      S("text", { x: X(v) + 28, y: y + 9, "font-family": "IBM Plex Mono", "font-size": 24, "font-weight": 600, fill: "#1b1a17", text: v.toFixed(1) }, g); return g; });
+    const c2 = $(`<div class="card" style="left:1000px;top:330px;width:780px;height:560px;padding:30px 36px"><div class="mono" style="font-size:20px;color:var(--ink-3);letter-spacing:.05em">REAL VERIFIER NOISE · AVERAGE PASS@1<br><span style="color:var(--s-appeals)">●</span> Appeals &nbsp; <span style="color:var(--s-pgfc)">●</span> Appeals+PGFC</div></div>`);
+    root.appendChild(c2);
+    const s2 = S("svg", { width: 720, height: 330, style: "position:absolute;left:36px;top:110px" }, c2);
+    const X2 = (v) => 280 + (v - 10) * 7.9;
+    const rw = [["Qwen2.5-Math-1.5B", 30.1, 33.7], ["DeepSeek-R1-Distill-1.5B", 51.2, 53.2], ["Llama-3.2-3B-Instruct", 14.1, 17.3], ["Qwen2.5-Math-7B", 39.3, 43.1]];
+    this.r2 = rw.map(([lab, a, b], i) => { const y = 30 + i * 74, g = S("g", {}, s2);
+      S("text", { x: 0, y: y + 8, "font-size": 23, fill: "#4f4b44", text: lab }, g);
+      S("line", { x1: X2(a), x2: X2(b), y1: y, y2: y, stroke: "#3b6fd8", "stroke-width": 10, opacity: 0.25, "stroke-linecap": "round" }, g);
+      S("circle", { cx: X2(a), cy: y, r: 12, fill: "#c2408a", stroke: "#fbf9f4", "stroke-width": 3 }, g);
+      S("circle", { cx: X2(b), cy: y, r: 13, fill: "#3b6fd8", stroke: "#fbf9f4", "stroke-width": 3 }, g);
+      S("text", { x: X2(b) + 24, y: y + 8, "font-family": "IBM Plex Mono", "font-size": 22, "font-weight": 600, fill: "#1b1a17", text: `+${(b - a).toFixed(1)}` }, g); return g; });
+    this.big = $(`<div style="position:absolute;left:1036px;top:770px;display:flex;align-items:baseline;gap:18px"><span class="big" style="font-size:92px">22<span style="font-size:52px;color:var(--ink-3)">/24</span></span><span class="lbl">model–benchmark cells where<br>Appeals+PGFC beats Appeals</span></div>`);
+    root.appendChild(this.big);
+    this.c1 = c1; this.c2 = c2; this.L = L;
+  },
+  update(t) {
+    const L = this.L;
+    show(this.c1, P(t, 0.1));
+    this.r1.forEach((g, i) => { g.style.opacity = P(t, 0.8 + [0, 1.2, 5.0, 5.6, 6.6][i] , 0.5); });
+    show(this.c2, P(t, L[1] - 0.3));
+    this.r2.forEach((g, i) => { g.style.opacity = P(t, L[1] + 0.6 + i * 0.7, 0.5); });
+    show(this.big, P(t, L[1] + 4.0));
+  },
+};
+
+SCENES.sweep = {
+  build(root, L) {
+    root.innerHTML = `<div class="kick"><b>09</b> Heavier noise</div><h2>Forward correction stays put</h2>`;
+    const card = $(`<div class="card" style="left:140px;top:330px;width:1640px;height:560px;padding:30px 36px"><div class="mono" style="font-size:20px;color:var(--ink-3);letter-spacing:.05em">TRUE-CHANNEL SWEEP · QWEN2.5-MATH-1.5B · AVERAGE ACCURACY (%)</div></div>`);
+    root.appendChild(card);
+    const svg = S("svg", { width: 1560, height: 460, style: "position:absolute;left:36px;top:80px" }, card);
+    const cs = [0.85, 0.70, 0.55, 0.40], xs = (i) => 140 + i * 400, Y = (v) => 400 - (v - 10) * 15;
+    [10, 15, 20, 25, 30].forEach((v) => { S("line", { x1: 100, x2: 1400, y1: Y(v), y2: Y(v), stroke: "#e7e1d5", "stroke-width": 2 }, svg); S("text", { x: 80, y: Y(v) + 7, "text-anchor": "end", "font-family": "IBM Plex Mono", "font-size": 20, fill: "#6f6a61", text: v }, svg); });
+    cs.forEach((c, i) => S("text", { x: xs(i), y: 450, "text-anchor": "middle", "font-family": "IBM Plex Mono", "font-size": 21, fill: "#4f4b44", text: `c = ${c.toFixed(2)}` }, svg));
+    const series = [["Oracle", [31.8, 31.8, 31.8, 31.8], "#5d5850"], ["PGFC", [31.1, 31.6, 30.7, 30.5], "#3b6fd8"], ["PGBC", [31.5, 31.1, 29.4, 26.4], "#0a9a7c"], ["Noise", [27.0, 20.4, 17.2, 14.5], "#e4572e"]];
+    this.lines = series.map(([name, v, col], si) => {
+      const d = v.map((y, i) => `${i ? "L" : "M"}${xs(i)},${Y(y)}`).join("");
+      const p = S("path", { d, stroke: col, "stroke-width": 5, fill: "none", "stroke-linejoin": "round" }, svg);
+      const len = p.getTotalLength(); p.style.strokeDasharray = len;
+      const dots = v.map((y, i) => S("circle", { cx: xs(i), cy: Y(y), r: 9, fill: col, stroke: "#fbf9f4", "stroke-width": 3 }, svg));
+      const ly = { Oracle: -16, PGFC: 10, PGBC: 8, Noise: 8 }[name];
+      const lab = S("text", { x: xs(3) + 24, y: Y(v[3]) + ly, "font-size": 26, "font-weight": 600, fill: col, text: `${name} ${v[3].toFixed(1)}` }, svg);
+      return { p, len, dots, lab };
+    });
+    this.card = card; this.L = L;
+  },
+  update(t) {
+    show(this.card, P(t, 0.1));
+    this.lines.forEach((l, i) => { const k = P(t, 0.6 + i * 0.5, 2.2); l.p.style.strokeDashoffset = l.len * (1 - k); l.dots.forEach((d, j) => d.style.opacity = k > j / 3 - 0.01 ? 1 : 0); l.lab.style.opacity = P(t, 2.6 + i * 0.5, 0.5); });
+  },
+};
+
+SCENES.controls = {
+  build(root, L) {
+    root.innerHTML = `<div class="kick"><b>10</b> Controls</div><h2>It is the correction, not the construction</h2>`;
+    const c1 = $(`<div class="card" style="left:140px;top:330px;width:1000px;height:580px;padding:30px 36px"><div class="mono" style="font-size:20px;color:var(--ink-3);letter-spacing:.05em">MATCHED ADVANTAGE CONSTRUCTIONS · SAME NOISE · AVG PASS@1 (TABLE 14)</div></div>`);
+    root.appendChild(c1);
+    const svg = S("svg", { width: 940, height: 500, style: "position:absolute;left:36px;top:76px" }, c1);
+    const X = (v) => 420 + v * 13.5;
+    const rows = [["Noise GRPO", 20.4, "#e4572e"], ["Noise, no std", 20.6, "#e4572e"], ["REINFORCE, lagged baseline", 21.9, "#e4572e"], ["Noise Dr. GRPO", 24.8, "#e4572e"], ["REINFORCE, baseline 0.5", 27.0, "#e4572e"], ["PGBC", 31.1, "#0a9a7c"], ["PGFC", 33.4, "#3b6fd8"]];
+    this.bars = rows.map(([lab, v, col], i) => { const y = 14 + i * 62, g = S("g", {}, svg);
+      S("text", { x: 0, y: y + 28, "font-size": 25, fill: "#4f4b44", "font-weight": lab.startsWith("PG") ? 600 : 400, text: lab }, g);
+      const r = S("rect", { x: X(0), y: y + 8, height: 30, width: 0, rx: 4, fill: col, opacity: lab.startsWith("PG") ? 1 : 0.75 }, g);
+      const tx = S("text", { y: y + 32, "font-family": "IBM Plex Mono", "font-size": 24, "font-weight": 600, fill: "#1b1a17", text: v.toFixed(1) }, g);
+      return { r, tx, v }; });
+    this.oracle = S("g", {}, svg);
+    S("line", { x1: X(31.8), x2: X(31.8), y1: 0, y2: 450, stroke: "#5d5850", "stroke-width": 3, "stroke-dasharray": "0" }, this.oracle);
+    S("text", { x: X(31.8) - 8, y: 480, "text-anchor": "end", "font-family": "IBM Plex Mono", "font-size": 20, fill: "#4f4b44", text: "Oracle GRPO 31.8" }, this.oracle);
+    this.X = X;
+    const c2 = $(`<div class="card" style="left:1200px;top:330px;width:580px;height:580px;padding:30px 36px"><div class="mono" style="font-size:20px;color:var(--ink-3);letter-spacing:.05em">INDEPENDENT RE-GRADING (TABLE 15)</div>
+      <div style="margin-top:36px;font:400 26px/1.5 var(--sans);color:var(--ink-2)">PGFC lead over Noise</div>
+      <div class="big" style="font-size:96px;margin-top:6px">11.2 <span style="color:var(--ink-3);font-size:60px">→</span> <span style="color:var(--s-pgfc)">13.0</span></div>
+      <div class="lbl" style="margin-top:28px">Every row gains correct answers the rule checker had missed, and the ranking of methods is unchanged.</div></div>`);
+    root.appendChild(c2);
+    this.c1 = c1; this.c2 = c2; this.L = L;
+  },
+  update(t) {
+    const L = this.L;
+    show(this.c1, P(t, 0.1));
+    this.bars.forEach((b, i) => { const k = P(t, 1.0 + i * (i < 5 ? 0.8 : 1.0) + (i >= 5 ? 1.5 : 0), 0.8); b.r.setAttribute("width", (this.X(b.v) - this.X(0)) * k); b.tx.setAttribute("x", this.X(0) + (this.X(b.v) - this.X(0)) * k + 12); b.tx.style.opacity = k; });
+    this.oracle.style.opacity = P(t, 0.8, 0.6);
+    show(this.c2, P(t, L[1] - 0.2));
+  },
+};
+
+SCENES.outro = {
+  build(root, L) {
+    root.innerHTML = `<div id="o1" style="position:absolute;left:140px;top:230px;font:600 104px/1.05 var(--display);font-variation-settings:'opsz' 144;letter-spacing:-.025em">Treat verifier errors as <span style="text-decoration:underline wavy var(--flip);text-decoration-thickness:4px;text-underline-offset:16px">noise</span>.<br>Correct the gradient.</div>
+      <div id="o2" style="position:absolute;left:140px;top:560px;font:500 34px var(--mono);line-height:1.7">
+        <div>project page &nbsp;<b>caixq1996.github.io/noisy-RLVR-page</b></div>
+        <div>code &nbsp;<b>github.com/caixq1996/noisy-RLVR</b></div>
+        <div style="color:var(--ink-3);font-size:26px">ICLR 2027 · OpenReview zYUaM9Xm0l · arXiv 2510.00915</div></div>`;
+    const svg = S("svg", { width: 1920, height: 200, style: "position:absolute;left:0;top:820px" }, root);
+    this.band = streamBand(svg, 1920, 200, { speed: 90, r: 13 });
+    this.svg = svg; this.o1 = root.querySelector("#o1"); this.o2 = root.querySelector("#o2"); this.L = L;
+  },
+  update(t) { show(this.o1, P(t, 0.2, 0.9)); show(this.o2, P(t, this.L[1] - 0.2)); this.svg.style.opacity = P(t, 1.0, 1.0); this.band(t + 40); },
+};
+
+// ---------------- driver ----------------
+let TL = null, built = [];
+window.init = async function () {
+  TL = window.__TL;
+  const host = document.getElementById("scenes");
+  const prog = document.getElementById("prog");
+  for (const sc of TL.scenes) {
+    const root = document.createElement("div"); root.className = "scene"; host.appendChild(root);
+    const L = sc.lines.map((l) => l.start);
+    SCENES[sc.id].build(root, L);
+    built.push({ sc, root, impl: SCENES[sc.id] });
+    if (sc.start > 0) { const s = document.createElement("s"); s.style.left = (100 * sc.start / TL.total) + "%"; prog.appendChild(s); }
+  }
+  await document.fonts.ready;
+  return true;
+};
+window.renderAt = function (t) {
+  const FADE = 0.45;
+  for (const b of built) {
+    const { sc, root, impl } = b;
+    const on = t >= sc.start - 0.001 && t < sc.end;
+    if (!on) { root.style.display = "none"; continue; }
+    root.style.display = "";
+    const lt = t - sc.start;
+    const a = Math.min(clamp(lt / FADE), sc.id === "outro" ? 1 : clamp((sc.end - t) / FADE));
+    root.style.opacity = a;
+    impl.update(lt);
+    const idx = TL.scenes.indexOf(sc);
+    document.getElementById("chap").innerHTML = sc.id === "title" ? "" : `<b>${String(idx).padStart(2, "0")}</b> ${sc.chapter}`;
+  }
+  document.querySelector("#prog i").style.width = (100 * clamp(t / TL.total)) + "%";
+};
+</script>
+</body>
+</html>

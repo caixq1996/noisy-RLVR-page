@@ -3,7 +3,8 @@ import asyncio, json, os, subprocess, sys
 import imageio_ffmpeg
 from playwright.async_api import async_playwright
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.environ.get('VIDEO_BUILD_DIR', HERE)
 OUT = os.path.join(ROOT, 'out')
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 30
@@ -53,7 +54,7 @@ async def stills(tl, html, times, prefix):
 
 if __name__ == '__main__':
     tl = json.load(open(os.path.join(OUT, 'timeline.json')))
-    html = os.path.join(ROOT, 'src', 'video.html')
+    html = os.path.join(HERE, 'video.html')
     if sys.argv[1] == 'stills':
         os.makedirs(os.path.join(OUT, 'stills'), exist_ok=True)
         asyncio.run(stills(tl, html, [float(x) for x in sys.argv[2:]], os.path.join(OUT, 'stills', 's')))

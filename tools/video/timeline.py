@@ -3,8 +3,9 @@ import json, os, re, sys, textwrap
 import numpy as np, soundfile as sf
 from scipy import signal
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, 'src'))
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.environ.get('VIDEO_BUILD_DIR', HERE)
+sys.path.insert(0, HERE)
 import tts_en, music_lib as M
 
 GAP = 0.38       # pause between narration lines (s)
@@ -12,7 +13,7 @@ SR_OUT = 48000
 
 
 def build():
-    sc = json.load(open(os.path.join(ROOT, 'src', 'script.json')))
+    sc = json.load(open(os.path.join(HERE, 'script.json')))
     t = 0.0
     scenes, cues = [], []
     for s in sc['scenes']:

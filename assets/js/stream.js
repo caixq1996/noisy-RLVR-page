@@ -85,13 +85,6 @@ export function initStream() {
       if (shown === 1) { ctx.fillStyle = pal.flip; ctx.fill(); }
       else { ctx.fillStyle = pal.paper; ctx.fill(); ctx.strokeStyle = pal.flip; ctx.lineWidth = 2; ctx.stroke(); }
       ctx.fillStyle = shown === 1 ? pal.paper : pal.flip;
-      if (t.age < 1.6) {
-        ctx.save(); ctx.globalAlpha = Math.max(0, 1 - t.age / 1.6);
-        ctx.font = "600 10px 'IBM Plex Mono', monospace"; ctx.fillStyle = pal.flip; ctx.textAlign = "center";
-        ctx.fillText(t.truth === 1 ? "FN" : "FP", t.x, y - R - 9);
-        ctx.restore();
-        ctx.fillStyle = shown === 1 ? pal.paper : pal.flip;
-      }
     } else {
       ctx.beginPath(); ctx.arc(t.x, y, R, 0, Math.PI * 2);
       if (shown === 1) { ctx.fillStyle = pal.ink; ctx.fill(); ctx.fillStyle = pal.paper; }
@@ -129,6 +122,14 @@ export function initStream() {
     ctx.fillText("VERIFIER", 0, 1); ctx.restore();
     ctx.fillStyle = pal.ink3; ctx.font = "500 11px 'IBM Plex Mono', monospace"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
     if (W >= 560) ctx.fillText(`\u03c1\u2080=${fmt(state.rho0)}  \u03c1\u2081=${fmt(state.rho1)}`, gateX, 22);
+    // flip labels on top of everything, fading out
+    ctx.font = "600 10px 'IBM Plex Mono', monospace"; ctx.fillStyle = pal.flip; ctx.textAlign = "center";
+    for (const t of tokens) {
+      if (!t.flipped || t.age >= 1.6) continue;
+      ctx.globalAlpha = Math.max(0, 1 - t.age / 1.6);
+      ctx.fillText(t.truth === 1 ? "FN" : "FP", Math.max(t.x, gateX + 32), laneY(t.lane) - R - 7);
+    }
+    ctx.globalAlpha = 1;
   }
 
   function roundRect(x, y, w, h, r) {
